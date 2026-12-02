@@ -16,12 +16,14 @@ struct SpotlightModifier<Callout: View, Chrome: View>: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        ScrollViewReader { proxy in
+        // Observe attachment in the modifier body, before the first step requests an external target.
+        let hostWindow = window
+        return ScrollViewReader { proxy in
             content
                 .background(SpotlightWindowReader { window = $0 })
                 .overlayPreferenceValue(SpotlightPreferenceKey.self) { anchors in
                     GeometryReader { geo in
-                        reporter(anchors: anchors, geo: geo, proxy: proxy)
+                        reporter(anchors: anchors, geo: geo, proxy: proxy, window: hostWindow)
                     }
                     .allowsHitTesting(false)
                 }
@@ -50,14 +52,14 @@ struct SpotlightModifier<Callout: View, Chrome: View>: ViewModifier {
 
 private extension SpotlightModifier {
     @ViewBuilder
-    func reporter(anchors: [AnyHashable: [SpotlightAnchor]], geo: GeometryProxy, proxy: ScrollViewProxy) -> some View {
+    func reporter(anchors: [AnyHashable: [SpotlightAnchor]], geo: GeometryProxy, proxy: ScrollViewProxy, window: UIWindow?) -> some View {
         let token = controller.stepToken
         let targetAnchors = controller.currentStep.flatMap { anchors[$0.target] } ?? []
         let bridged = controller.currentStep.map { controller.bridgedTargets(for: $0.target, in: window) } ?? []
         let prepare = targetAnchors.first?.prepare ?? bridged.first?.view?.prepare
         let scrollTarget = targetAnchors.first?.scrollTarget
         let external = controller.currentStep.flatMap { controller.externalTarget(for: $0.target) }
-        let target = resolvedTarget(anchors: targetAnchors, bridged: bridged, external: external, geo: geo)
+        let target = resolvedTarget(anchors: targetAnchors, bridged: bridged, external: external, geo: geo, window: window)
         Color.clear
             .onChange(of: target, initial: true) { _, target in
                 controller.updateTarget(target, token: token)
@@ -92,7 +94,7 @@ private extension SpotlightModifier {
 
     func resolvedTarget(
         anchors: [SpotlightAnchor], bridged: [SpotlightBridgedTarget],
-        external: SpotlightExternalTarget?, geo: GeometryProxy
+        external: SpotlightExternalTarget?, geo: GeometryProxy, window: UIWindow?
     ) -> SpotlightResolvedTarget? {
         guard let step = controller.currentStep else { return nil }
         let hostFrame = geo.frame(in: .global)

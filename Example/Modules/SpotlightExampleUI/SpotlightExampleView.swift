@@ -3,9 +3,8 @@ import SpotlightKit
 
 @MainActor
 public struct SpotlightExampleView: View {
-    enum Target: Hashable { case workspace, notes }
     @Spotlight(style: .onboarding, store: .ephemeral) private var onboarding
-    @State private var result = "Ready"
+    @State private var result = L10n.ready
     @State private var transition: SpotlightCutoutTransition = .move
     @State private var duration = 0.25
     @State private var backdropColor = Color.black
@@ -17,14 +16,14 @@ public struct SpotlightExampleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("A little guidance.\nA confident next step.")
+                        Text(L10n.playgroundTitle)
                             .font(.largeTitle.bold())
-                        Text("Explore a simple workspace with contextual tips.")
+                        Text(L10n.playgroundIntro)
                             .foregroundStyle(.secondary)
-                        Picker("Cutout transition", selection: $transition) {
-                            Text("Move").tag(SpotlightCutoutTransition.move)
-                            Text("Fade").tag(SpotlightCutoutTransition.fade)
-                            Text("Shrink").tag(SpotlightCutoutTransition.scale)
+                        Picker(L10n.transition, selection: $transition) {
+                            Text(L10n.move).tag(SpotlightCutoutTransition.move)
+                            Text(L10n.fade).tag(SpotlightCutoutTransition.fade)
+                            Text(L10n.scale).tag(SpotlightCutoutTransition.scale)
                         }
                         .pickerStyle(.segmented)
                         .accessibilityIdentifier("example.transition")
@@ -32,28 +31,28 @@ public struct SpotlightExampleView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         HStack {
-                            Text("Step animation duration")
+                            Text(L10n.stepDuration)
                             Spacer()
                             Text(duration, format: .number.precision(.fractionLength(2)))
                                 .monospacedDigit()
-                            Text("s")
+                            Text(L10n.secondsUnit)
                         }
                         .font(.caption)
                         Slider(value: $duration, in: 0...0.75, step: 0.05) {
-                            Text("Animation duration")
+                            Text(L10n.animationDuration)
                         }
                         .accessibilityIdentifier("example.duration")
-                        ColorPicker("Backdrop color", selection: $backdropColor, supportsOpacity: false)
+                        ColorPicker(L10n.backdrop, selection: $backdropColor, supportsOpacity: false)
                             .font(.caption)
                             .accessibilityIdentifier("example.backdrop")
-                        Button("Start tour") { start() }
+                        Button(L10n.startTour) { start() }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .accessibilityIdentifier("example.start")
                     }
-                    featureCard("Your workspace", subtitle: "Keep your ideas together.", icon: "square.grid.2x2.fill", color: .indigo)
-                        .spotlightTarget(Target.workspace, shape: .roundedRectangle(cornerRadius: 24))
-                    Text("RECENT IDEAS")
+                    featureCard(L10n.workspace, subtitle: L10n.workspaceSubtitle, icon: "square.grid.2x2.fill", color: .indigo)
+                        .spotlightTarget(AppOnboarding.WorkspaceTarget.workspace, shape: .roundedRectangle(cornerRadius: 24))
+                    Text(L10n.recentIdeas)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     ForEach(0..<6) { index in
@@ -63,8 +62,8 @@ public struct SpotlightExampleView: View {
                                 .frame(width: 42, height: 42)
                                 .background(.indigo.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Idea \(index + 1)").font(.headline)
-                                Text("Make room for something new.").font(.subheadline).foregroundStyle(.secondary)
+                                Text(L10n.ideaNumber(index + 1)).font(.headline)
+                                Text(L10n.ideaSubtitle).font(.subheadline).foregroundStyle(.secondary)
                             }
                             Spacer()
                         }
@@ -74,13 +73,13 @@ public struct SpotlightExampleView: View {
                         Spacer()
                         VStack(spacing: 8) {
                             Image(systemName: "square.and.pencil").font(.title2)
-                            Text("Quick note").font(.caption)
+                            Text(L10n.quickNote).font(.caption)
                         }
                         .frame(width: 100, height: 100)
                         .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("example.notes")
-                        .spotlightTarget(Target.notes, shape: .roundedRectangle(cornerRadius: 16), inset: 0)
+                        .spotlightTarget(AppOnboarding.WorkspaceTarget.notes, shape: .roundedRectangle(cornerRadius: 16), inset: 0)
                     }
                     Text(result)
                         .font(.caption)
@@ -89,7 +88,7 @@ public struct SpotlightExampleView: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("SpotlightKit")
+            .navigationTitle(L10n.appTitle)
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(.indigo)
@@ -100,9 +99,9 @@ public struct SpotlightExampleView: View {
 private extension SpotlightExampleView {
     var transitionDescription: String {
         switch transition {
-        case .move: "The cutout stays visible and moves to the next target."
-        case .fade: "The cutout fades out, then fades in at the next target."
-        case .scale: "The cutout closes, then opens around the next target."
+        case .move: L10n.moveHint
+        case .fade: L10n.fadeHint
+        case .scale: L10n.scaleHint
         }
     }
 
@@ -121,10 +120,9 @@ private extension SpotlightExampleView {
         onboarding.style.transition = transition
         onboarding.style.motion = .init(duration: duration)
         onboarding.style.backdrop.color = backdropColor
-        onboarding.start(SpotlightSequence(id: "example") {
-            SpotlightStep(target: Target.workspace, message: "All your ideas, in one place. Start with your workspace.")
-            SpotlightStep(target: Target.notes, message: "Save a quick note here. SpotlightKit scrolls to the right place for you.")
-        }, onFinish: { reason in result = String(describing: reason) })
+        onboarding.start(AppOnboarding.workspace, onFinish: { reason in
+            result = reason.exampleResult
+        })
     }
 }
 

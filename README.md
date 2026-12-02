@@ -59,13 +59,13 @@ The current test runs use Xcode 26.6 with iOS 17.5 and iOS 26.5 simulators. The 
 
 ## Installation
 
-> First release: [SpotlightKit 0.0.1](https://github.com/kkkkkkkkkkkksd/SpotlightKit/tree/0.0.1).
+During development, install from the `main` branch or a local checkout.
 
 ### Xcode
 
 1. Choose **File → Add Package Dependencies…**.
 2. Enter `https://github.com/kkkkkkkkkkkksd/SpotlightKit.git`.
-3. Select a published version. For a `0.0.x` release, **Up to Next Minor Version** starting at `0.0.1` keeps updates within that release line.
+3. Select **Branch** and enter `main`. Once a release tag is published, you can select its version instead.
 4. Add the **SpotlightKit** product to every target that imports it.
 
 ### Package.swift
@@ -75,7 +75,7 @@ The current test runs use Xcode 26.6 with iOS 17.5 and iOS 26.5 simulators. The 
 dependencies: [
     .package(
         url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git",
-        .upToNextMinor(from: "0.0.1")
+        branch: "main"
     )
 ],
 targets: [
@@ -135,6 +135,25 @@ struct WorkspaceView: View {
 
 That is the integration: **one owner, target markers, one presentation host**. `start` returns `false` when the scenario is already completed/skipped, disabled, invalid, or the controller is busy. Use `.ephemeral` while iterating if you want to replay it.
 
+Steps run in declaration order. To explain the same element twice, use the same `target` in both steps. Supply an explicit step `id` only when your app needs a stable name, for example in analytics.
+
+### Mark a SwiftUI target
+
+Use `.spotlightTarget(id)` on the view. The owner calls `tour.start(...)`, and `.spotlight(tour)` on a common ancestor receives the marked view’s bounds. This also works for the cards and toolbar button in the tabbed example.
+
+Use `.spotlightTarget(id, in: tour)` when the target lives in a separate SwiftUI tree in the same window, such as a UIKit cell with its own `UIHostingController`. Pass the same controller that presents the tour so the cell can register its bounds directly.
+
+To highlight a native SwiftUI or UIKit tab button, pass its visible localized title directly to the step. The title must identify one visible button in the host window.
+
+```swift
+SpotlightStep(
+    target: SpotlightTabItem(titled: ExampleTab.lesson.title),
+    message: "Find your lessons here."
+)
+```
+
+If Next should open the screen for the following step, pass `onAdvance: openLessons` to the current step. This action runs only when advancing to another step.
+
 ## Make it yours
 
 ### Choose how progress is stored
@@ -191,10 +210,12 @@ Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:
 
 ### Your own callout
 
+Use `stepNumber` and `count` for progress. Both Next and Done call `advance()`, which completes the tour on the last step.
+
 ```swift
-.spotlight(tour) { context in
+.spotlight(tour, callout: { context in
     VStack(alignment: .leading, spacing: 16) {
-        Text("Step \(context.index + 1) of \(context.count)")
+        Text("Step \(context.stepNumber) of \(context.count)")
             .font(.caption)
             .foregroundStyle(.secondary)
 
@@ -213,7 +234,7 @@ Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:
     }
     .padding(20)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
-}
+})
 ```
 
 The library measures your callout and constrains it to the available area. Long content scrolls. A `chrome:callout:` overload supports separate full-screen controls, such as a skip button; reserve space for them with `calloutInsets`.
@@ -241,6 +262,8 @@ The [integration guide](Documentation/Guide.md) includes:
 
 ## Run the example and tests
 
+The example follows the app language (English or Russian). Edit UI text and step messages in the [example string catalog](Example/App/Localizable.xcstrings). The default library callout displays Skip, Next and Done in English.
+
 From the package root, with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) installed:
 
 ```sh
@@ -248,7 +271,11 @@ xcodegen generate -s Example/project.yml
 open Example/SpotlightExample.xcodeproj
 ```
 
-Run the `SpotlightExample` scheme. Use the **Move / Fade / Shrink** picker, duration slider, and backdrop color picker to compare styles between a wide card and a 100×100 target. The callout hides before each transition and reappears after the new cutout settles. The example uses `.ephemeral`, so a finished or skipped tour can be started again.
+Edit the targets, messages and step order for both tours in [AppOnboarding.swift](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift).
+
+Choose **SwiftUI** or **UIKit** on launch to run the same five-step lesson tour with native navigation and tab bars. The three tabs are Home, Lessons, and Settings. Choose a transition, duration, and backdrop color in Settings, then start the tour from Home. The first step highlights the Lessons tab button. Next opens Lessons. The last step highlights the return button in the navigation bar. The custom callout shows progress across the entire tour. **Animation playground** opens the original two-target scroll demo. All examples use ephemeral storage.
+
+Run `bash Example/test-navigation.sh` to exercise both lesson tours on installed iPhones from both iOS design generations (17–18 and 26+). The command requires both runtimes and keeps screenshots as XCTest attachments.
 
 ```sh
 # Pure controller, ownership, persistence, and layout tests

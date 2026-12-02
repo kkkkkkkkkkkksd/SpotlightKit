@@ -20,7 +20,9 @@ final class SpotlightUITests: XCTestCase {
 
     private func verifyTour(style: String, disableAnimations: Bool = false) {
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        app.buttons["example.playground"].tap()
         let option = app.segmentedControls["example.transition"].buttons[style]
         XCTAssertTrue(option.waitForExistence(timeout: 10))
         option.tap()
@@ -49,7 +51,7 @@ final class SpotlightUITests: XCTestCase {
         add(second)
         next.tap()
         let result = app.staticTexts["example.result"]
-        let completed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'completed'"), object: result)
+        let completed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Tour completed'"), object: result)
         XCTAssertEqual(XCTWaiter.wait(for: [completed], timeout: 30), .completed)
         XCTAssertFalse(app.buttons["spotlight.next"].exists)
         let notes = app.staticTexts["example.notes"]
@@ -61,7 +63,9 @@ final class SpotlightUITests: XCTestCase {
 
     func testSkipDismissesAndEphemeralScenarioCanRestart() {
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        app.buttons["example.playground"].tap()
         let start = app.buttons["example.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
@@ -69,7 +73,7 @@ final class SpotlightUITests: XCTestCase {
         XCTAssertTrue(skip.waitForExistence(timeout: 30))
         skip.tap()
         let result = app.staticTexts["example.result"]
-        let skipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'skipped'"), object: result)
+        let skipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Tour skipped'"), object: result)
         XCTAssertEqual(XCTWaiter.wait(for: [skipped], timeout: 30), .completed)
         XCTAssertFalse(app.buttons["spotlight.next"].exists)
         start.tap()

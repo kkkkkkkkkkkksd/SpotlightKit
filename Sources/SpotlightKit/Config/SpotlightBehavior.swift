@@ -31,6 +31,8 @@ public enum SpotlightExitReason: Equatable {
 }
 
 public enum SpotlightEvent: Equatable {
-    case revealed(SpotlightStep)
-    case left(SpotlightStep, SpotlightExitReason)
+    /// The callout has appeared and is ready for interaction.
+    case opened(SpotlightStep)
+    /// The step being exited and the reason. On advance, the controller already points to the next step.
+    case leaving(SpotlightStep, SpotlightExitReason)
 }

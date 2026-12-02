@@ -3,5 +3,5 @@ import SpotlightExampleUI
 
 @main @MainActor
 struct SpotlightExampleApp: App {
-    var body: some Scene { WindowGroup { SpotlightExampleView() } }
+    var body: some Scene { WindowGroup { ExampleLauncher() } }
 }

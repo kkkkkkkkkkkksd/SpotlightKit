@@ -1,7 +1,8 @@
 import SwiftUI
 
 public extension View {
-    /// Use across independent hosting trees, such as SwiftUI cells in a UIKit calendar.
+    /// Registers directly with the presenting controller across independent SwiftUI trees in the same window.
+    /// For example, use this for a UIKit cell with its own UIHostingController.
     @MainActor
     func spotlightTarget<Target: Hashable>(
         _ target: Target,
@@ -15,7 +16,7 @@ public extension View {
         ).allowsHitTesting(false))
     }
 
-    /// Marks a target. Typed enum cases avoid string literals at call sites.
+    /// Marks a view for an ancestor with `.spotlight(...)`. Use this overload for ordinary SwiftUI targets.
     /// Several views with the same target are combined into a single cutout.
     @MainActor
     func spotlightTarget<Target: Hashable>(

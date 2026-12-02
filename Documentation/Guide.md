@@ -45,16 +45,16 @@ func makeIntroduction(includesFavorites: Bool) -> SpotlightSequence {
 }
 ```
 
-The result builder accepts `if`, `if/else`, loops, and arrays of steps. A step's identity defaults to its target. To explain the same target twice, supply distinct step IDs:
+The result builder accepts `if`, `if/else`, loops, and arrays of steps. Steps can explain the same target several times in declaration order:
 
 ```swift
 SpotlightSequence(id: "search.details.v1") {
-    SpotlightStep(id: "basic", target: WorkspaceTarget.search, message: "Start with a keyword.")
-    SpotlightStep(id: "advanced", target: WorkspaceTarget.search, message: "You can also combine filters.")
+    SpotlightStep(target: WorkspaceTarget.search, message: "Start with a keyword.")
+    SpotlightStep(target: WorkspaceTarget.search, message: "You can also combine filters.")
 }
 ```
 
-An empty sequence or duplicate step IDs are rejected by `start`. Targets need not be consecutive integers. Multiple views with one target are grouped into a bounding rectangle; empty gaps between them are included in that rectangle. Conflicting group-member style settings should be avoided; set an override on the step when a group needs one consistent style.
+SpotlightKit assigns distinct identities to repeated targets in the sequence. Supply an explicit step ID for a stable event or analytics key. An empty sequence or duplicate explicit IDs are rejected by `start`. Targets need not be consecutive integers. Multiple views with one target are grouped into a bounding rectangle; empty gaps between them are included in that rectangle. Conflicting group-member style settings should be avoided; set an override on the step when a group needs one consistent style.
 
 ## Presentation
 
@@ -114,12 +114,12 @@ For custom chrome, use `.spotlight(controller, chrome:callout:)`. Chrome is insi
 
 `SpotlightCalloutContext` provides:
 
-- `step`, zero-based `index`, and `count`;
+- `step`, one-based `stepNumber`, total `count`, and zero-based `index`;
 - `isFirst`, `isLast`, and `isSkippable`;
 - `cutoutFrame` in local overlay coordinates and `containerSize`;
-- `advance`, `skip`, and `finish` actions.
+- `advance` for both Next and Done, `skip` to skip, and `finish` for deliberate early completion.
 
-The standard callout has Next/Done controls and a Skip control before the last step. Supply a custom callout to control wording, localization, colors, typography, or control placement. Step messages are strings supplied by the application; resolve them through your localization system.
+The standard callout displays Next, Done and Skip in English. Supply a custom callout to control wording, localization, colors, typography, or control placement. Step messages are strings supplied by the application; resolve them through your localization system.
 
 ## Behavior
 
@@ -150,6 +150,18 @@ A custom target `prepare` closure is an explicit preparation hook; it is not sup
 
 ## Lifecycle and navigation
 
+Give a step an optional `onAdvance` action when the next target requires app navigation. For example, a tab step can open the corresponding screen:
+
+```swift
+SpotlightStep(
+    target: SpotlightTabItem(titled: lessonsTitle),
+    message: "Explore your lessons here.",
+    onAdvance: openLessons
+)
+```
+
+The action runs on the main actor after advancing to the next step. Skipping, cancellation, an unavailable target, and finishing the last step bypass it. Use `onEvent` to observe the tour: `opened` means the callout is ready for interaction, and `leaving` reports the step being exited and the reason.
+
 Call controller actions on the main actor:
 
 ```swift
@@ -159,10 +171,10 @@ let sequence = SpotlightSequence(id: "workspace.v1") {
 
 let didStart = tour.start(sequence, onEvent: { event in
     switch event {
-    case .revealed(let step):
-        print("Revealed:", step.id)
-    case .left(let step, let reason):
-        print("Left:", step.id, reason)
+    case .opened(let step):
+        print("Opened:", step.id)
+    case .leaving(let step, let reason):
+        print("Leaving:", step.id, reason)
     }
 }, onFinish: { reason in
     if reason == .completed {
@@ -173,7 +185,7 @@ let didStart = tour.start(sequence, onEvent: { event in
 
 `start` returns `false` for a completed/skipped/disabled scenario, an invalid sequence, or a controller that is already active or dismissing. A rejected start does not call the supplied callbacks.
 
-`revealed` is emitted once per step when its overlay has usable target geometry. `left` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the callout or directly from the controller.
+`opened` is emitted once per step when its callout is ready for interaction. `leaving` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the callout or directly from the controller.
 
 | Exit reason | When used | Persistence |
 | --- | --- | --- |
@@ -218,7 +230,9 @@ The library registers the view in the host's window. Several such cells can form
 
 ## UIKit targets
 
-Register the actual view rather than inspecting private UIKit subviews:
+For a native labeled tab in a SwiftUI `TabView` or UIKit `UITabBar`, use `SpotlightTabItem(titled:)` as the step target. It resolves the button in the presentation window when the step is displayed. Supply the same localized title as the tab. Icon-only tabs, missing or ambiguous captions, and layouts without a recognizable tab button use the configured missing-target behavior. The application still controls tab selection.
+
+For other UIKit controls, register their actual view:
 
 ```swift
 tour.setExternalTarget(WorkspaceTarget.search, inset: 6) { [weak searchView] window in

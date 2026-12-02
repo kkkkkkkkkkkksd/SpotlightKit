@@ -64,7 +64,7 @@ final class SpotlightHostingTests: XCTestCase {
         let scenario = SpotlightSequence(id: "system-dismissal") { SpotlightStep(target: Target.first) }
         var exits: [SpotlightExitReason] = []
         controller.start(scenario, onEvent: { event in
-            if case .revealed = event { revealed.fulfill() }
+            if case .opened = event { revealed.fulfill() }
         }, onFinish: { reason in
             exits.append(reason)
             dismissed.fulfill()
@@ -194,7 +194,7 @@ final class SpotlightHostingTests: XCTestCase {
         controller.start(SpotlightSequence(id: "independent-hosts") {
             SpotlightStep(target: "island", message: "Two cells in one group", inset: 0)
         }, onEvent: { event in
-            if case .revealed = event { revealed.fulfill() }
+            if case .opened = event { revealed.fulfill() }
         })
         await fulfillment(of: [revealed, prepared], timeout: 8)
         let frame = try XCTUnwrap(controller.resolvedTarget).frame
@@ -225,7 +225,7 @@ final class SpotlightHostingTests: XCTestCase {
             SpotlightStep(id: "one", target: Target.first, message: "First explanation")
             SpotlightStep(id: "two", target: Target.first, message: "Another explanation")
         }, onEvent: { event in
-            if case let .revealed(step) = event {
+            if case let .opened(step) = event {
                 if step.id == AnyHashable("one") { first.fulfill() }
                 if step.id == AnyHashable("two") { second.fulfill() }
             }
@@ -268,7 +268,7 @@ final class SpotlightHostingTests: XCTestCase {
                 SpotlightStep(target: Target.first, message: "First")
                 SpotlightStep(target: Target.second, message: "Second")
             }, onEvent: { event in
-                if case let .revealed(step) = event {
+                if case let .opened(step) = event {
                     if step.target == AnyHashable(Target.first) { first.fulfill() }
                     else { second.fulfill() }
                 }
@@ -311,7 +311,7 @@ final class SpotlightHostingTests: XCTestCase {
         defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
         controller.start(SpotlightSequence(id: "token-colors") {
             SpotlightStep(target: Target.first, message: "Styled explanation")
-        }, onEvent: { if case .revealed = $0 { revealed.fulfill() } })
+        }, onEvent: { if case .opened = $0 { revealed.fulfill() } })
         await fulfillment(of: [revealed], timeout: 8)
         let target = try XCTUnwrap(controller.resolvedTarget).frame
         window.layoutIfNeeded()
@@ -359,7 +359,7 @@ final class SpotlightHostingTests: XCTestCase {
         controller.start(SpotlightSequence(id: "external") {
             SpotlightStep(target: Target.native)
         }, onEvent: { event in
-            if case .revealed = event { revealed.fulfill() }
+            if case .opened = event { revealed.fulfill() }
         })
         XCTAssertFalse(controller.isPresented)
         controller.setExternalTarget(Target.native, inset: 0) { suppliedWindow in
@@ -368,6 +368,37 @@ final class SpotlightHostingTests: XCTestCase {
         }
         await fulfillment(of: [revealed], timeout: 8)
         XCTAssertEqual(controller.resolvedTarget?.frame, native.frame)
+    }
+
+    func testTabTargetRequiresOneVisibleButtonInItsWindow() throws {
+        let window = makeWindow()
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let bar = UITabBar(frame: CGRect(x: 10, y: 80, width: 280, height: 50))
+        window.addSubview(bar)
+        func addButton(x: CGFloat) -> UIControl {
+            let button = UIControl(frame: CGRect(x: x, y: 0, width: 100, height: 48))
+            let label = UILabel(frame: button.bounds.insetBy(dx: 10, dy: 8))
+            label.text = "Lessons"
+            button.addSubview(label)
+            bar.addSubview(button)
+            return button
+        }
+
+        let lessons = addButton(x: 20)
+        let controller = SpotlightController(store: .ephemeral)
+        let target = try XCTUnwrap(controller.externalTarget(for: SpotlightTabItem(titled: "Lessons")))
+        XCTAssertEqual(target.frameProvider(window), lessons.convert(lessons.bounds, to: window))
+        _ = addButton(x: 20) // Overlaid presentations of the same native tab.
+        XCTAssertEqual(target.frameProvider(window), lessons.convert(lessons.bounds, to: window))
+        let duplicate = addButton(x: 140)
+        XCTAssertNil(target.frameProvider(window))
+        duplicate.isHidden = true
+        XCTAssertEqual(target.frameProvider(window), lessons.convert(lessons.bounds, to: window))
+        bar.isHidden = true
+        XCTAssertNil(target.frameProvider(window))
+        XCTAssertNil(target.frameProvider(makeWindow()))
     }
 
     func testTargetFrameCannotLeakAcrossWindows() {
@@ -419,7 +450,7 @@ final class SpotlightHostingTests: XCTestCase {
         controller.start(SpotlightSequence(id: "large-text") {
             SpotlightStep(target: Target.first, message: String(repeating: "A long localized explanation. ", count: 20))
         }, onEvent: { event in
-            if case .revealed = event { revealed.fulfill() }
+            if case .opened = event { revealed.fulfill() }
         })
         await fulfillment(of: [revealed, environmentRead], timeout: 8)
         if let transition = host.presentedViewController?.transitionCoordinator {

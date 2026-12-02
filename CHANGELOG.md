@@ -2,7 +2,12 @@
 
 Changes are recorded by release tag.
 
-## 0.0.1 — 2026-12-02
+## Unreleased
+
+- Rename the public step events `revealed` and `left` to `opened` and `leaving`. Their payloads and delivery timing are unchanged.
+- Localize the example interface in English and Russian.
+
+## Initial development snapshot — 2026-12-02
 
 ### Added
 

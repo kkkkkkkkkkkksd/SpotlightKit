@@ -94,7 +94,11 @@ public final class SpotlightController {
         externalTargets[AnyHashable(id)] = nil
     }
 
-    func externalTarget(for id: AnyHashable) -> SpotlightExternalTarget? { externalTargets[id] }
+    func externalTarget(for id: AnyHashable) -> SpotlightExternalTarget? {
+        if let registered = externalTargets[id] { return registered }
+        guard let tab = id.base as? SpotlightTabItem else { return nil }
+        return SpotlightExternalTarget(shape: nil, inset: nil, frameProvider: tab.frame(in:))
+    }
 
     func registerBridgedTarget(_ target: SpotlightBridgedTarget, id: UUID) {
         guard bridgedTargets[id]?.hasSameGeometry(as: target) != true else { return }
@@ -129,7 +133,7 @@ public final class SpotlightController {
     func reveal(token: UUID) {
         guard token == stepToken, !isPreparingTarget, resolvedTarget != nil, !revealed, let step = currentStep else { return }
         revealed = true
-        onEvent?(.revealed(step))
+        onEvent?(.opened(step))
     }
 
     func targetTimedOut(token: UUID) {
@@ -177,7 +181,12 @@ public final class SpotlightController {
         let handler = onEvent
         currentIndex += 1
         activate(sequence.steps[currentIndex])
-        handler?(.left(step, reason))
+        let nextToken = stepToken
+        handler?(.leaving(step, reason))
+        // An event observer may already have cancelled or advanced the new step.
+        if reason == .advanced, stepToken == nextToken {
+            step.onAdvance?()
+        }
     }
 
     private func end(_ reason: SpotlightExitReason) {
@@ -205,7 +214,7 @@ public final class SpotlightController {
         awaitsDismissal = presentationVisible
         if !awaitsDismissal { activeStyle = nil }
         if awaitsDismissal { pendingCompletion = { finishHandler?(reason) } }
-        eventHandler?(.left(step, reason))
+        eventHandler?(.leaving(step, reason))
         if !awaitsDismissal { finishHandler?(reason) }
     }
 }

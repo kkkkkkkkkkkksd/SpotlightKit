@@ -203,7 +203,6 @@ private extension SpotlightOverlayView {
     func context(_ displayed: DisplayedStep, cutout: CGRect, size: CGSize) -> SpotlightCalloutContext {
         SpotlightCalloutContext(
             step: displayed.step, index: displayed.index, count: displayed.count,
-            isFirst: displayed.index == 0, isLast: displayed.index == displayed.count - 1,
             isSkippable: displayed.isSkippable, cutoutFrame: cutout, containerSize: size,
             advance: {
                 guard isCalloutInteractive, controller.stepToken == displayed.token, !controller.isPreparingTarget else { return }

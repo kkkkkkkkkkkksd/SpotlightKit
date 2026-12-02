@@ -24,7 +24,7 @@ SpotlightKit/
 
 `Package.swift` must be at the root of the repository being added as a remote dependency. Publish only the package contents and documentation. Generated Xcode projects, build products, simulator logs, local IDE state, and enclosing workspace files are excluded by `.gitignore`.
 
-The package remote is [kkkkkkkkkkkksd/SpotlightKit](https://github.com/kkkkkkkkkkkksd/SpotlightKit). The first version tag is `0.0.1`. See the README for the current license status.
+The package remote is [kkkkkkkkkkkksd/SpotlightKit](https://github.com/kkkkkkkkkkkksd/SpotlightKit). The project uses the `main` branch during development. See the README for the current license status.
 
 ## Version rules
 

@@ -1,6 +1,6 @@
 # SpotlightKit project bindings
 
-Survey of the working tree on 2026-12-02. Git has no first commit. Counts below describe first-party code and do not rank conventions by Git history.
+Survey of the working tree on 2026-12-02. Counts below describe first-party code and do not rank conventions by Git history.
 
 ## DOC_MAP
 
@@ -25,17 +25,17 @@ Survey of the working tree on 2026-12-02. Git has no first commit. Counts below 
 | --- | --- |
 | DOCS_ROOT | AI |
 | PLATFORM, APP_TARGETS, SCREEN_TARGET, FRAMEWORK_TARGETS, SHARED_UI_TARGET | iOS 17+. Swift tools 5.9, example SWIFT_VERSION 5.0. SpotlightExample → SpotlightExampleUI → SpotlightKit. See Package.swift and Example/project.yml. |
-| SCREEN_ROOT, SCREEN_SHAPES, SCREEN_FILE_SET, SCREEN_BASE, SCREEN_STATE_SURFACE | Example/Modules/SpotlightExampleUI. One SwiftUI demo screen in SpotlightExampleView.swift. One screen with local @State and @Spotlight, zero separate screen state files. |
-| SCREEN_FACTORY, NAV_WIRING, NAV_LAYER, NAV_MARKERS, TOP_BAR | WindowGroup constructs SpotlightExampleView directly. One NavigationStack and a navigation title. No route registration. |
+| SCREEN_ROOT, SCREEN_SHAPES, SCREEN_FILE_SET, SCREEN_BASE, SCREEN_STATE_SURFACE | Example/Modules/SpotlightExampleUI. ExampleLauncher selects native SwiftUI and UIKit lesson demos with a shared tour owner, or the scrolling playground. |
+| SCREEN_FACTORY, NAV_WIRING, NAV_LAYER, NAV_MARKERS, TOP_BAR | WindowGroup constructs ExampleLauncher. See navigation for the native tab and navigation containers. |
 | INPUT_ENTRY, OUTPUT_CHANNEL, CONTROLLER_CHANNEL | One button starts the demo tour. The controller accepts start, advance, finish, skip and cancel. Optional onEvent and onFinish callbacks deliver results. The screen displays its finish result through @State. |
 | MODAL_OWNER, SUBVIEW_LEVELS, COMPONENT_SOURCES | SpotlightPresentation owns the cover. Look in the screen, then Sources/SpotlightKit/View, then platform controls. See components. |
 | TOKENS_DIR, STYLE_TOKEN_TYPE, CONFIG_SUFFIX, THEME_ENTRY | Sources/SpotlightKit/Config. SpotlightStyleToken configures appearance. The example uses its own .onboarding preset. |
 | COLOR_ENTRY, FONT_ENTRY, RAW_COLOR_CTORS, MODIFIER_VOCABULARY | SwiftUI Color and Font, system background via UIColor. No project color constructor. View.spotlight and spotlightTarget supply tour integration; system styling modifiers supply text and foreground styles. |
-| STRINGS_SRC, STRING_KEY_STYLE, STRING_LITERAL_EXCEPTIONS, LOCALES, ASSETS_SRC | Swift literals in control and example views, messages from caller. Zero locale catalogs/directories. Documentation/Images contains README illustrations. No library resource target. |
+| STRINGS_SRC, STRING_KEY_STYLE, STRING_LITERAL_EXCEPTIONS, LOCALES, ASSETS_SRC | English and Russian. Example/App/Localizable.xcstrings contains example UI copy. Default library controls use English literals. Apps supply their step messages. Example console diagnostics are in Russian. |
 | CODE_SHAPE_CONVENTIONS, CONSTANTS, SAME_FILE_TYPES, TYPE_NAME_PATTERNS | See code-style and project-notes. Spotlight prefix on shared types. Scoped private view helpers and type-level presets occur in the UI and configuration files. |
 | DATA_LAYER, STORAGE, SHARED_LIB_SOURCES | Core/SpotlightStore.swift under Sources/SpotlightKit. UserDefaults or closure injection. All shared runtime sources under Sources/SpotlightKit. |
 | MAIN_ACTOR_ADOPTION, MAIN_HOP | Partial, concentrated on controller, store callbacks and UI. In package sources, six explicit Task main-actor hops and zero DispatchQueue.main references at survey. |
-| TEST_PRESENCE, TEST_TARGETS, TEST_STACK | Present. XCTest: 34 unit cases across four files, 12 hosted and five UI cases. See testing. |
+| TEST_PRESENCE, TEST_TARGETS, TEST_STACK | Present. XCTest: 34 unit cases across four files, 12 hosted and seven UI cases. See testing. |
 | TEST_COMMANDS, TEST_SUPPORT, TEST_ISOLATION, TEST_ASYNC, UI_TEST_SETUP, UI_TEST_SELECTORS | See testing and README runner commands. Local ephemeral stores or isolated defaults suites, UIWindow fixtures, main-actor callbacks and bounded waits. Example and UI tests share example.* and spotlight.* identifiers. |
 | SNAPSHOT_ENVIRONMENT, SNAPSHOT_BASELINES, PERFORMANCE_ENVIRONMENT, PERFORMANCE_BASELINES | n/a — no reference comparison or measured performance suite. |
 | DEP_MANAGER, PROJECT_GENERATOR, REGEN_CMDS, GENERATED_DIRS | SwiftPM and XcodeGen. See build for the regeneration command and generated paths. |

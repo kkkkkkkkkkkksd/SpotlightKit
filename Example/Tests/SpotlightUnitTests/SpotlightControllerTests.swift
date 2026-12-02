@@ -58,10 +58,10 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertTrue(controller.isPreparingTarget)
         controller.updateTarget(target, token: controller.stepToken)
         controller.reveal(token: controller.stepToken)
-        XCTAssertEqual(events, [.left(steps.steps[0], .advanced)])
+        XCTAssertEqual(events, [.leaving(steps.steps[0], .advanced)])
         controller.targetPreparationDidComplete(token: controller.stepToken)
         controller.reveal(token: controller.stepToken)
-        XCTAssertEqual(events.last, .revealed(steps.steps[1]))
+        XCTAssertEqual(events.last, .opened(steps.steps[1]))
         controller.cancel()
         controller.targetPreparationDidComplete(token: controller.stepToken)
         XCTAssertFalse(controller.isPresented)
@@ -96,7 +96,7 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertTrue(controller.isPresented)
         controller.reveal(token: controller.stepToken)
         controller.reveal(token: controller.stepToken)
-        XCTAssertEqual(events, [.revealed(sequence.steps[0])])
+        XCTAssertEqual(events, [.opened(sequence.steps[0])])
     }
 
     func testDirectAdvanceAndFinishEmitSameLifecycleAndClearState() {
@@ -111,7 +111,7 @@ final class SpotlightControllerTests: XCTestCase {
         controller.finish()
         controller.finish()
         controller.advance()
-        XCTAssertEqual(events, [.left(sequence.steps[0], .advanced), .left(sequence.steps[1], .completed)])
+        XCTAssertEqual(events, [.leaving(sequence.steps[0], .advanced), .leaving(sequence.steps[1], .completed)])
         XCTAssertEqual(finished, [.completed])
         XCTAssertFalse(controller.isActive)
         XCTAssertFalse(controller.isPresented)
@@ -165,7 +165,7 @@ final class SpotlightControllerTests: XCTestCase {
         controller.start(sequence, onEvent: { events.append($0) })
         controller.cancel()
         controller.cancel()
-        XCTAssertEqual(events, [.left(sequence.steps[0], .cancelled)])
+        XCTAssertEqual(events, [.leaving(sequence.steps[0], .cancelled)])
         XCTAssertTrue(completed.isEmpty)
         XCTAssertTrue(controller.start(sequence))
     }
@@ -210,17 +210,80 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertFalse(controller.isActive)
     }
 
-    func testEmptyAndDuplicateStepIdentitiesAreRejected() {
+    func testEmptySequenceAndDuplicateExplicitIDsAreRejected() {
         let controller = SpotlightController(store: .ephemeral)
         XCTAssertFalse(controller.start(SpotlightSequence(id: "empty", steps: [])))
         XCTAssertFalse(controller.start(SpotlightSequence(id: "duplicates") {
-            SpotlightStep(target: Target.calendar)
-            SpotlightStep(target: Target.calendar)
+            SpotlightStep(id: "same", target: Target.calendar)
+            SpotlightStep(id: "same", target: Target.diary)
         }))
-        XCTAssertTrue(controller.start(SpotlightSequence(id: "repeat-target") {
-            SpotlightStep(id: "first", target: Target.calendar)
-            SpotlightStep(id: "second", target: Target.calendar)
+    }
+
+    func testRepeatedStepWithoutExplicitIDAdvancesToCompletion() {
+        let repeated = SpotlightStep(target: Target.calendar)
+        let sequence = SpotlightSequence(id: "repeat-target", steps: [repeated, repeated])
+        XCTAssertEqual(sequence.steps[0].id, AnyHashable(Target.calendar))
+        XCTAssertNotEqual(sequence.steps[0].id, sequence.steps[1].id)
+        XCTAssertEqual(sequence, SpotlightSequence(id: sequence.id, steps: [repeated, repeated]))
+
+        let controller = SpotlightController(store: .ephemeral)
+        var reasons: [SpotlightExitReason] = []
+        XCTAssertTrue(controller.start(sequence, onFinish: { reasons.append($0) }))
+        XCTAssertEqual(controller.currentStep, sequence.steps[0])
+        controller.advance()
+        XCTAssertEqual(controller.currentStep, sequence.steps[1])
+        controller.advance()
+        XCTAssertEqual(reasons, [.completed])
+    }
+
+    func testExplicitIDTakesPrecedenceOverAnEarlierStringTarget() {
+        let sequence = SpotlightSequence(id: "mixed") {
+            SpotlightStep(target: "search")
+            SpotlightStep(id: "search", target: "filters")
+            SpotlightStep(id: "advanced", target: "filters")
+        }
+        let controller = SpotlightController(store: .ephemeral)
+        XCTAssertTrue(controller.start(sequence))
+        XCTAssertNotEqual(sequence.steps[0].id, sequence.steps[1].id)
+        XCTAssertEqual(sequence.steps[1].id, AnyHashable("search"))
+        XCTAssertEqual(sequence.steps[2].id, AnyHashable("advanced"))
+    }
+
+    func testOnAdvanceBelongsToTheStepEvenWhenTargetsRepeat() {
+        var actions: [String] = []
+        let controller = SpotlightController(store: .ephemeral)
+        let steps = SpotlightSequence(id: "navigation") {
+            SpotlightStep(target: Target.calendar, onAdvance: { actions.append("open") })
+            SpotlightStep(target: Target.calendar, onAdvance: { actions.append("last") })
+        }
+        XCTAssertTrue(controller.start(steps))
+        controller.skip()
+        XCTAssertTrue(actions.isEmpty)
+
+        XCTAssertTrue(controller.start(steps))
+        controller.advance()
+        XCTAssertEqual(controller.currentStep, steps.steps[1])
+        controller.advance()
+        XCTAssertEqual(actions, ["open"])
+        XCTAssertFalse(controller.isActive)
+    }
+
+    func testMissingTargetAndCancellationByObserverBypassStepAction() {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(missingTarget: .skipStep))
+        let steps = SpotlightSequence(id: "navigation") {
+            SpotlightStep(target: Target.calendar, onAdvance: { XCTFail("Unexpected navigation") })
+            SpotlightStep(target: Target.diary)
+        }
+        XCTAssertTrue(controller.start(steps))
+        controller.targetTimedOut(token: controller.stepToken)
+        XCTAssertEqual(controller.currentStep, steps.steps[1])
+        controller.cancel()
+
+        XCTAssertTrue(controller.start(steps, onEvent: { event in
+            if case .leaving(_, .advanced) = event { controller.cancel() }
         }))
+        controller.advance()
+        XCTAssertFalse(controller.isActive)
     }
 
     func testActiveSequenceCannotBeSilentlyReplaced() {

@@ -1,6 +1,6 @@
 import UIKit
 
-/// Public UIKit surfaces only. Item-level targets should supply their actual UIView.
+/// Window-relative geometry for UIKit views and whole bars.
 @MainActor
 public enum SpotlightUIKit {
     public static func frame(of view: UIView, in window: UIWindow) -> CGRect? {

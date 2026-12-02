@@ -25,13 +25,14 @@ public struct DefaultSpotlightCallout: View {
             HStack {
                 if context.isSkippable, !context.isLast {
                     Button(action: context.skip) {
-                        Text("Skip").foregroundColor(style.buttonForeground.opacity(0.6))
+                        Text(verbatim: "Skip")
+                            .foregroundColor(style.buttonForeground.opacity(0.6))
                     }
                     .accessibilityIdentifier("spotlight.skip")
                 }
                 Spacer()
-                Button(action: context.isLast ? context.finish : context.advance) {
-                    Text(context.isLast ? "Done" : "Next")
+                Button(action: context.advance) {
+                    Text(verbatim: context.isLast ? "Done" : "Next")
                         .font(style.primaryActionFont)
                         .foregroundColor(style.buttonForeground)
                 }

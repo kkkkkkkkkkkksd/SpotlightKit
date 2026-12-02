@@ -14,7 +14,17 @@ public struct SpotlightSequence: Identifiable, Equatable {
     ) {
         self.id = id
         self.isSkippable = isSkippable
-        self.steps = steps
+        // Reserve application-supplied IDs even when their steps appear later.
+        var usedIDs = Set(steps.filter(\.hasExplicitID).map(\.id))
+        self.steps = steps.enumerated().map { index, step in
+            guard !step.hasExplicitID else { return step }
+            var resolved = step
+            resolved.id = step.target
+            while !usedIDs.insert(resolved.id).inserted {
+                resolved.id = AnyHashable(RepeatedTargetID(target: resolved.id, index: index))
+            }
+            return resolved
+        }
     }
 
     /// Builds the steps in declaration order.
@@ -31,6 +41,11 @@ public struct SpotlightSequence: Identifiable, Equatable {
     ) {
         self.init(id: id, isSkippable: isSkippable, steps: steps())
     }
+}
+
+private struct RepeatedTargetID: Hashable {
+    let target: AnyHashable
+    let index: Int
 }
 
 @resultBuilder
