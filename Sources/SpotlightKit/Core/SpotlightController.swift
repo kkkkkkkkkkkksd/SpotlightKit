@@ -1,0 +1,211 @@
+import Observation
+import UIKit
+
+/// One controller per presentation host. All entry points share the same lifecycle.
+@MainActor @Observable
+public final class SpotlightController {
+    public private(set) var currentStep: SpotlightStep?
+    public private(set) var currentIndex = 0
+    public private(set) var isPresented = false
+    public private(set) var stepToken = UUID()
+    public let behavior: SpotlightBehavior
+    /// Defaults for the next tour. Changes during a tour take effect on its next start.
+    public var style: SpotlightStyleToken
+
+    private var sequence: SpotlightSequence?
+    private var revealed = false
+    private var presentationVisible = false
+    private var awaitsDismissal = false
+    private var pendingCompletion: (() -> Void)?
+    private var onEvent: ((SpotlightEvent) -> Void)?
+    private var onFinish: ((SpotlightExitReason) -> Void)?
+    private let store: SpotlightStore
+    private var activeStyle: SpotlightStyleToken?
+    private var externalTargets: [AnyHashable: SpotlightExternalTarget] = [:]
+    private var bridgedTargets: [UUID: SpotlightBridgedTarget] = [:]
+    private(set) var resolvedTarget: SpotlightResolvedTarget?
+    private(set) var isPreparingTarget = false
+    private(set) var isTransitioningOut = false
+    private(set) var isPresentationReady = false
+
+    public nonisolated init(
+        style: SpotlightStyleToken = .default,
+        store: SpotlightStore = .userDefaults(),
+        behavior: SpotlightBehavior = .init()
+    ) {
+        // Initialize Observation's storage directly; the accessor is MainActor-isolated.
+        self._style = style
+        self.store = store
+        self.behavior = behavior
+    }
+
+    public var isActive: Bool { currentStep != nil }
+    public var isSkippable: Bool { sequence?.isSkippable ?? false }
+    public var stepCount: Int { sequence?.steps.count ?? 0 }
+    public var isFirstStep: Bool { currentIndex == 0 }
+    public var isLastStep: Bool { currentIndex == stepCount - 1 }
+    var presentationStyle: SpotlightStyleToken { activeStyle ?? style }
+
+    /// Returns false for an active/dismissing host, persisted or invalid sequences.
+    @discardableResult
+    public func start(
+        _ sequence: SpotlightSequence,
+        onEvent: ((SpotlightEvent) -> Void)? = nil,
+        onFinish: ((SpotlightExitReason) -> Void)? = nil
+    ) -> Bool {
+        guard !isActive, !awaitsDismissal, !sequence.steps.isEmpty,
+              Set(sequence.steps.map(\.id)).count == sequence.steps.count,
+              !store.isCompleted(sequence.id), !store.isSkipped(sequence.id), !store.isDisabled() else {
+            return false
+        }
+        self.sequence = sequence
+        activeStyle = style
+        self.onEvent = onEvent
+        self.onFinish = onFinish
+        currentIndex = 0
+        activate(sequence.steps[0])
+        return true
+    }
+
+    public func advance() {
+        moveForward(reason: .advanced)
+    }
+
+    public func finish() { end(.completed) }
+    public func cancel() { end(.cancelled) }
+
+    public func skip() {
+        guard isSkippable else { return }
+        end(.skipped)
+    }
+
+    public func setExternalTarget<Target: Hashable>(
+        _ id: Target,
+        shape: SpotlightHighlightShape? = nil,
+        inset: CGFloat? = nil,
+        frameProvider: @escaping (UIWindow) -> CGRect?
+    ) {
+        externalTargets[AnyHashable(id)] = SpotlightExternalTarget(
+            shape: shape, inset: inset, frameProvider: frameProvider
+        )
+    }
+
+    public func removeExternalTarget<Target: Hashable>(_ id: Target) {
+        externalTargets[AnyHashable(id)] = nil
+    }
+
+    func externalTarget(for id: AnyHashable) -> SpotlightExternalTarget? { externalTargets[id] }
+
+    func registerBridgedTarget(_ target: SpotlightBridgedTarget, id: UUID) {
+        guard bridgedTargets[id]?.hasSameGeometry(as: target) != true else { return }
+        bridgedTargets[id] = target
+    }
+
+    func removeBridgedTarget(_ id: UUID) { bridgedTargets[id] = nil }
+
+    func bridgedTargets(for id: AnyHashable, in window: UIWindow?) -> [SpotlightBridgedTarget] {
+        guard let window else { return [] }
+        return bridgedTargets.values.filter { $0.target == id && $0.view?.window === window }
+            .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
+    }
+
+    func updateTarget(_ target: SpotlightResolvedTarget?, token: UUID) {
+        guard token == stepToken, isActive else { return }
+        resolvedTarget = target
+        if target != nil, !isPreparingTarget { isPresented = true }
+    }
+
+    func targetPreparationDidComplete(token: UUID) {
+        guard token == stepToken, isActive, !isTransitioningOut else { return }
+        isPreparingTarget = false
+        if resolvedTarget != nil { isPresented = true }
+    }
+
+    func transitionDidHide(token: UUID) {
+        guard token == stepToken, isActive else { return }
+        isTransitioningOut = false
+    }
+
+    func reveal(token: UUID) {
+        guard token == stepToken, !isPreparingTarget, resolvedTarget != nil, !revealed, let step = currentStep else { return }
+        revealed = true
+        onEvent?(.revealed(step))
+    }
+
+    func targetTimedOut(token: UUID) {
+        guard token == stepToken, isActive, resolvedTarget == nil else { return }
+        switch behavior.missingTarget {
+        case .cancel: end(.targetUnavailable)
+        case .skipStep: moveForward(reason: .targetUnavailable)
+        }
+    }
+
+    func presentationDidAppear() { presentationVisible = true }
+
+    func presentationDidFinishAppearing() {
+        guard isPresented, isActive else { return }
+        isPresentationReady = true
+    }
+
+    func presentationDidDismiss() {
+        presentationVisible = false
+        isPresentationReady = false
+        activeStyle = nil
+        // Covers an OS-driven dismissal as well as an explicit controller action.
+        if isActive { end(.cancelled) }
+        awaitsDismissal = false
+        let completion = pendingCompletion
+        pendingCompletion = nil
+        completion?()
+    }
+
+    private func activate(_ step: SpotlightStep) {
+        currentStep = step
+        stepToken = UUID()
+        revealed = false
+        resolvedTarget = nil
+        isPreparingTarget = true
+        isTransitioningOut = presentationVisible
+    }
+
+    private func moveForward(reason: SpotlightExitReason) {
+        guard let sequence, let step = currentStep else { return }
+        guard currentIndex + 1 < sequence.steps.count else {
+            end(reason == .targetUnavailable ? .targetUnavailable : .completed)
+            return
+        }
+        let handler = onEvent
+        currentIndex += 1
+        activate(sequence.steps[currentIndex])
+        handler?(.left(step, reason))
+    }
+
+    private func end(_ reason: SpotlightExitReason) {
+        guard let sequence, let step = currentStep else { return }
+        let eventHandler = onEvent
+        let finishHandler = onFinish
+        switch reason {
+        case .completed: store.markCompleted(sequence.id)
+        case .skipped:
+            store.markSkipped(sequence.id)
+            if behavior.skipScope == .allSequences { store.disable() }
+        case .advanced, .cancelled, .targetUnavailable: break
+        }
+        currentStep = nil
+        resolvedTarget = nil
+        isPreparingTarget = false
+        isTransitioningOut = false
+        isPresentationReady = false
+        self.sequence = nil
+        onEvent = nil
+        onFinish = nil
+        currentIndex = 0
+        stepToken = UUID()
+        isPresented = false
+        awaitsDismissal = presentationVisible
+        if !awaitsDismissal { activeStyle = nil }
+        if awaitsDismissal { pendingCompletion = { finishHandler?(reason) } }
+        eventHandler?(.left(step, reason))
+        if !awaitsDismissal { finishHandler?(reason) }
+    }
+}

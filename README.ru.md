@@ -1,0 +1,278 @@
+<p align="center">
+  <img src="Documentation/Images/mark.svg" width="88" height="88" alt="SpotlightKit">
+</p>
+
+<h1 align="center">SpotlightKit</h1>
+<p align="center"><a href="README.md">English</a> · <strong>Русский</strong></p>
+<p align="center"><strong>Контекстные подсказки для SwiftUI</strong><br>Покажите пользователю, где нажать и что сделать дальше. Приложение задаёт шаги и текст, а SpotlightKit подсвечивает элементы и размещает подсказки.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-17%2B-111827" alt="iOS 17 и новее">
+  <img src="https://img.shields.io/badge/Swift_tools-5.9%2B-F05138" alt="Swift tools 5.9 и новее">
+  <img src="https://img.shields.io/badge/Swift_Package_Manager-supported-6366F1" alt="Поддерживается Swift Package Manager">
+  <img src="https://img.shields.io/badge/dependencies-0-059669" alt="Без сторонних зависимостей">
+</p>
+
+<p align="center">
+  <a href="#установка">Установка</a> ·
+  <a href="#быстрый-старт">Быстрый старт</a> ·
+  <a href="#настройка">Настройка</a> ·
+  <a href="Documentation/Guide.md">Руководство (EN)</a> ·
+  <a href="Documentation/Releasing.md">Релизы (EN)</a>
+</p>
+
+## Как это выглядит
+
+<table>
+  <tr>
+    <td align="center"><img src="Documentation/Images/workspace.png" width="270" alt="Подсвечена карточка рабочего пространства. Под ней расположена подсказка."></td>
+    <td align="center"><img src="Documentation/Images/notes.png" width="270" alt="После прокрутки справа подсвечена кнопка быстрой заметки размером 100 × 100. Подсказка расположена над ней."></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Первый шаг</strong><br>Подсказка объясняет назначение карточки.</td>
+    <td align="center"><strong>Переход к следующему шагу</strong><br>Экран прокручивается к заметке, и подсказка меняет положение.</td>
+  </tr>
+</table>
+
+Снимки сделаны в симуляторе iOS. [Демонстрационное приложение](Example/Modules/SpotlightExampleUI/SpotlightExampleView.swift) работает без аккаунта, сетевого сервиса и ресурсов другого проекта.
+
+## Что умеет SpotlightKit
+
+- Обёртка `@Spotlight` создаёт контроллер. Модификатор `.spotlightTarget(...)` отмечает элементы, а `.spotlight(...)` подключает показ ко всему экрану.
+- Приложение задаёт сценарий, условия и тексты. Стандартную подсказку можно заменить своей SwiftUI-вью.
+- Контроллер различает завершение, пропуск, отмену и недоступную цель. После закрытия онбординга приложение может перейти на другой экран.
+- Подсказка учитывает доступное место и Dynamic Type. Длинный текст прокручивается, а анимации учитывают системную настройку «Уменьшение движения».
+- Цели можно обозначать значениями `enum`, объединять несколько элементов в одну область и привязывать несколько шагов к одной цели.
+- Библиотека запоминает пройденные и пропущенные сценарии. Пространства имён позволяют разделить прогресс, а для разработки можно включить повторный показ.
+- Мост к UIKit находит элемент в окне приложения, в том числе когда элемент находится в другом `UIHostingController`.
+
+## Требования
+
+| Параметр | Значение |
+| --- | --- |
+| ОС | iOS 17+ / iPadOS 17+ |
+| Манифест пакета | Swift tools 5.9+ |
+| Фреймворки | SwiftUI, Observation, UIKit |
+| Сторонние зависимости | Нет |
+
+Тесты проверялись в Xcode 26.6 на симуляторах iOS 17.5 и 26.5. Для запуска нужен iOS Simulator. Команда `swift test` с macOS в качестве целевой платформы не подходит.
+
+## Установка
+
+> Первая версия: [SpotlightKit 0.0.1](https://github.com/kkkkkkkkkkkksd/SpotlightKit/tree/0.0.1).
+
+### Через Xcode
+
+1. Выберите **File → Add Package Dependencies…**.
+2. Введите `https://github.com/kkkkkkkkkkkksd/SpotlightKit.git`.
+3. Выберите опубликованную версию. Для ветки релизов `0.0.x` правило **Up to Next Minor Version** с начальной версией `0.0.1` разрешает обновления в пределах этой ветки.
+4. Добавьте продукт **SpotlightKit** в каждый таргет, который его импортирует.
+
+### Через Package.swift
+
+```swift
+// Inside your package declaration:
+dependencies: [
+    .package(
+        url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git",
+        .upToNextMinor(from: "0.0.1")
+    )
+],
+targets: [
+    .target(
+        name: "YourFeature",
+        dependencies: [.product(name: "SpotlightKit", package: "SpotlightKit")]
+    )
+]
+```
+
+Для локальной копии используйте `.package(path: "../SpotlightKit")` или **Add Local…** в Xcode. Дополнительная генерация кода, адаптер приложения и плагины компилятора не требуются.
+
+[Подключение пакетов в Xcode (EN)](https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app) · [Правила выбора версии в SwiftPM (EN)](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/addingdependencies/)
+
+## Быстрый старт
+
+В этом примере кнопка запускает сценарий из двух шагов. Сначала подсвечивается рабочее пространство, затем заметки.
+
+```swift
+import SwiftUI
+import SpotlightKit
+
+@MainActor
+struct WorkspaceView: View {
+    enum Target: Hashable { case workspace, notes }
+
+    @Spotlight private var tour
+
+    private var introduction: SpotlightSequence {
+        SpotlightSequence(id: "workspace.introduction.v1") {
+            SpotlightStep(target: Target.workspace, message: "Keep your ideas together.")
+            SpotlightStep(target: Target.notes, message: "Capture a thought while it is fresh.")
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Button("Show me around") { tour.start(introduction) }
+
+                Text("Your workspace")
+                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .background(.indigo.opacity(0.1))
+                    .spotlightTarget(Target.workspace)
+
+                Text("Quick notes")
+                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .background(.orange.opacity(0.1))
+                    .spotlightTarget(Target.notes)
+            }
+            .padding()
+        }
+        .spotlight(tour)
+    }
+}
+```
+
+Экрану достаточно одного контроллера и одного `.spotlight(tour)` на общем родительском представлении. Метод `start` возвращает `false`, если сценарий уже пройден или пропущен, показ отключён, сценарий некорректен или контроллер занят. Чтобы повторять сценарий при разработке, используйте `.ephemeral`.
+
+## Настройка
+
+### Хранение прогресса
+
+Объявите контроллер в своей View или ViewModel. В первом случае ниже прогресс сохраняется между запусками, во втором сценарий можно повторять, а в третьем у раздела помощи отдельное хранилище прогресса.
+
+```swift
+@Spotlight var tour                                      // Persistent progress
+@Spotlight(store: .ephemeral) var previewTour             // Replay freely
+@Spotlight(store: .userDefaults(namespace: "help")) var helpTour
+```
+
+В пределах одного пространства имён хранятся завершённые и пропущенные сценарии, а также общий отказ от показа. Если пространство имён и ID сценария прежние, обновление приложения сохраняет прогресс. Для повторного показа изменённого сценария задайте новый ID, например `workspace.introduction.v2`.
+
+### Форма выреза и анимация
+
+```swift
+Text("Quick notes")
+    .spotlightTarget(
+        Target.notes,
+        shape: .roundedRectangle(cornerRadius: 24),
+        inset: 6
+    )
+```
+
+Общий стиль удобно объявить в приложении через расширение `SpotlightStyleToken`. У всех параметров есть значения по умолчанию.
+
+```swift
+extension SpotlightStyleToken {
+    static var onboarding: Self {
+        .init(
+            backdrop: .init(color: .black, opacity: 0.65),
+            transition: .fade,
+            motion: .init(duration: 0.25, calloutDuration: 0.15),
+            callout: .init(buttonForeground: .indigo),
+            calloutSpacing: 16
+        )
+    }
+}
+
+@Spotlight(style: .onboarding, store: .ephemeral)
+private var tour
+
+// The presentation host reads the owner's style.
+ContentView()
+    .spotlight(tour)
+```
+
+Можно объявить и просто `@Spotlight`. Параметры `style`, `store` и `behavior` независимы. По умолчанию прогресс сохраняется в UserDefaults с пространством имён. Для повторного показа в превью подходит `.ephemeral`.
+
+Для перехода между целями доступны три режима: `.move` перемещает вырез, `.fade` плавно скрывает и показывает его, а `.scale` сжимает и раскрывает. В `motion` задаются длительности анимаций подсказки, выреза и прокрутки, а также общая кривая. Время плавного появления всего оверлея определяет UIKit. Параметр `motion: .none` отключает анимации. Системная настройка «Уменьшение движения» учитывается автоматически.
+
+Доступны формы `.circle`, `.capsule` и `.roundedRectangle(cornerRadius:)`. Форма и отступ берутся сначала из настроек шага, затем из настроек цели, затем из общего стиля. Положительный `inset` расширяет вырез с каждой стороны. Задайте `tour.style` до запуска: активный сценарий сохраняет свой стиль до закрытия.
+
+### Своя подсказка
+
+```swift
+.spotlight(tour) { context in
+    VStack(alignment: .leading, spacing: 16) {
+        Text("Step \(context.index + 1) of \(context.count)")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+        if let message = context.step.message {
+            Text(message)
+        }
+
+        HStack {
+            if context.isSkippable {
+                Button("Skip", action: context.skip)
+            }
+            Spacer()
+            Button(context.isLast ? "Finish" : "Continue", action: context.advance)
+                .buttonStyle(.borderedProminent)
+        }
+    }
+    .padding(20)
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+}
+```
+
+SpotlightKit измеряет подсказку и размещает её в доступной области. Длинное содержимое можно прокручивать. Через перегрузку с `chrome:callout:` можно добавить отдельные элементы управления, например кнопку пропуска вверху экрана. Зарезервируйте для них место с помощью `calloutInsets`.
+
+## Подробное руководство
+
+В [руководстве по интеграции (EN)](Documentation/Guide.md) разобраны:
+
+- хранение контроллера во ViewModel и передача зависимостей;
+- условные шаги, повторная подсветка одной цели и объединение нескольких элементов;
+- события сценария и навигация после закрытия;
+- недоступные цели, собственная прокрутка и отдельные деревья SwiftUI;
+- элементы UIKit, пространства имён и смена аккаунта;
+- параметры поведения и оформления по умолчанию.
+
+## Ограничения
+
+- Вырез визуально выделяет элемент. Касание не проходит сквозь модальный оверлей к кнопке под ним.
+- Один контроллер управляет показом на одном экране. Если приложение уже показывает другую модальную панель, выберите подходящий момент для старта.
+- Обычная прокрутка SwiftUI поддерживается автоматически. Для нестандартной прокрутки или ещё не созданного элемента ленивого списка может понадобиться подготовка со стороны приложения.
+- Если места мало с обеих сторон, длинная подсказка может перекрывать цель. Текст остаётся доступен через прокрутку в безопасной области экрана.
+- Подсвечивать можно зарегистрированные представления. Для системных панелей UIKit предусмотрена подсветка панели целиком. Отдельный элемент требует ссылки на его представление.
+- Прогресс хранится локально. Синхронизацией между устройствами и выбором аккаунта управляет приложение.
+- Произвольные фигуры `Shape`, переход к следующему шагу по нажатию на подсвеченный элемент и автоматическая навигация между экранами пока не поддерживаются.
+
+## Запуск примера и тестов
+
+Установите Xcode и [XcodeGen](https://github.com/yonaskolb/XcodeGen), затем из корня пакета выполните:
+
+```sh
+xcodegen generate -s Example/project.yml
+open Example/SpotlightExample.xcodeproj
+```
+
+Запустите схему `SpotlightExample`. Переключатель **Move / Fade / Shrink**, ползунок длительности и выбор цвета фона позволяют сравнить переходы от широкой карточки к квадрату 100 × 100. Подсказка скрывается перед переходом и появляется, когда вырез уже совпадает с новой целью. Пример использует `.ephemeral`, поэтому сценарий можно сразу повторить.
+
+```sh
+# Pure controller, ownership, persistence, and layout tests
+xcodebuild test -scheme SpotlightKit \
+  -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5'
+
+# All three suites in the SpotlightExample test plan
+xcodebuild test -project Example/SpotlightExample.xcodeproj \
+  -scheme SpotlightExample \
+  -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5'
+```
+
+В Xcode выберите `SpotlightExample` и нажмите ⌘U, чтобы запустить все три набора из `Example/Tests`. Юнит-тесты проверяют пакет напрямую, интеграционные тесты размещают представления в окне приложения, а UI-тесты нажимают кнопки в демонстрационном сценарии. Для запуска одного набора из командной строки добавьте, например, `-only-testing:SpotlightHostingTests`.
+
+В параметре `-destination` укажите установленный симулятор. Тесты проверяют переходы, отмену, изоляцию прогресса, владение контроллером во View и ViewModel, работу с разными hosting-контроллерами, закрытие оверлея и кнопки Next и Skip. Снимки экрана служат для диагностики.
+
+## Версии и релизы
+
+При подготовке изменений сверяйтесь с [правилами оформления коммитов (EN)](Documentation/COMMITS.md).
+
+Версию пакета обозначает семантический Git-тег, например `0.0.1`. У сценария свой ID, например `workspace.introduction.v1`, поэтому обновление версии библиотеки само по себе не запускает онбординг повторно.
+
+Структура репозитория, команды для тегов и порядок выпуска описаны в [руководстве по релизам (EN)](Documentation/Releasing.md). Изменения к следующему релизу перечислены в [CHANGELOG (EN)](CHANGELOG.md).
+
+## Лицензия
+
+Лицензия на распространение пакета пока не выбрана. Сам README не предоставляет лицензию.

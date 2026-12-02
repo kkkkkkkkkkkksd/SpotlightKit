@@ -1,0 +1,249 @@
+# Integration guide
+
+[← README](../README.md)
+
+## Ownership
+
+Use `@Spotlight` inside a SwiftUI View or a view model:
+
+```swift
+@MainActor
+final class WorkspaceViewModel {
+    @Spotlight var tour
+
+    func showIntroduction() {
+        tour.start(SpotlightSequence(id: "workspace.v1") {
+            SpotlightStep(target: "workspace", message: "Keep your ideas together.")
+        })
+    }
+}
+```
+
+In a View, SwiftUI state retains the selected controller across value reconstruction while the view identity stays the same. In a view model, the controller belongs to that model. The wrapper does not read uninstalled SwiftUI State in a view model.
+
+`SpotlightController` uses `@Observable` and `@MainActor`. Constructing it and obtaining its reference do not require main-actor isolation; reading its state and invoking its actions do. The wrapper does not silently dispatch work to another actor or isolate an entire view model. No controller subclass is required.
+
+For dependency injection, instantiate `SpotlightController(style:store:behavior:)` directly and pass the same instance to its owner and presentation host. All three arguments are optional.
+
+Store and behavior are fixed for the owner's lifetime. Passing different initializer arguments during a redraw of the same View does not replace its existing controller. Create a new owner or change the View identity to change the account or persistence scope. Change the existing controller's `style` to configure the next tour. One controller must not be shared by independent presentation hosts.
+
+## Define scenarios and targets
+
+Use a stable string for a scenario ID and any `Hashable` value for a target. Enum cases are usually the clearest choice:
+
+```swift
+enum WorkspaceTarget: Hashable { case search, favorites, notes }
+
+func makeIntroduction(includesFavorites: Bool) -> SpotlightSequence {
+    SpotlightSequence(id: "workspace.introduction.v1") {
+        SpotlightStep(target: WorkspaceTarget.search, message: "Find an idea.")
+        if includesFavorites {
+            SpotlightStep(target: WorkspaceTarget.favorites, message: "Keep the best ones close.")
+        }
+        SpotlightStep(target: WorkspaceTarget.notes, message: "Capture something new.")
+    }
+}
+```
+
+The result builder accepts `if`, `if/else`, loops, and arrays of steps. A step's identity defaults to its target. To explain the same target twice, supply distinct step IDs:
+
+```swift
+SpotlightSequence(id: "search.details.v1") {
+    SpotlightStep(id: "basic", target: WorkspaceTarget.search, message: "Start with a keyword.")
+    SpotlightStep(id: "advanced", target: WorkspaceTarget.search, message: "You can also combine filters.")
+}
+```
+
+An empty sequence or duplicate step IDs are rejected by `start`. Targets need not be consecutive integers. Multiple views with one target are grouped into a bounding rectangle; empty gaps between them are included in that rectangle. Conflicting group-member style settings should be avoided; set an override on the step when a group needs one consistent style.
+
+## Presentation
+
+Mark a view with `.spotlightTarget(...)`, then attach `.spotlight(controller)` to a suitable common ancestor. The host owns presentation, geometry, and ordinary SwiftUI scrolling.
+
+Configuration precedence is **step → target → owner style**. Step and target overrides cover shape and inset. The owner's token includes dimming, callout placement, margins, reserved chrome space, and animation. Storage and behavior are separate from appearance:
+
+```swift
+@Spotlight private var standardTour
+@Spotlight(store: .ephemeral) private var previewTour
+@Spotlight(style: .onboarding, store: .userDefaults(namespace: "workspace"))
+private var tour
+```
+
+`SpotlightStyleToken()` is a complete default token. Override only the values your app needs:
+
+```swift
+extension SpotlightStyleToken {
+    static var onboarding: Self {
+        .init(
+            backdrop: .init(color: .black, opacity: 0.65),
+            transition: .fade,
+            motion: .init(duration: 0.25, calloutDuration: 0.15, curve: .easeInOut),
+            callout: .init(background: .white, foreground: .black, buttonForeground: .indigo)
+        )
+    }
+}
+```
+
+| `SpotlightStyleToken` option | Default |
+| --- | --- |
+| `backdrop.color`, `backdrop.opacity` | Black, `0.7` |
+| `shape`, `inset` | Capsule, `8` points per side |
+| `calloutPlacement` | Automatic |
+| `calloutSpacing` | `12` points |
+| `calloutHorizontalMargin` | `16` points |
+| `calloutInsets` | Zero |
+| `motion` | Ease in/out, `0.25` seconds per library-owned phase |
+| `transition` | `.move` (`.fade` and `.scale` are also available) |
+| `callout` | Semantic system background and primary text/buttons, body font, radius `16`, content insets `16`, spacing `12`, subtle shadow |
+
+Motion supports `duration` for all library-owned phases, or individual `calloutDuration`, `cutoutDuration`, and `scrollDuration` overrides. The shared `curve` is `.easeInOut`, `.easeIn`, `.easeOut`, or `.linear`. Durations are seconds per phase, not the total duration of a step change. Zero disables a phase; negative and non-finite values become zero. Opacity is clamped to `0...1` (non-finite values use `0.7`). UIKit's native full-screen cross dissolve keeps its system duration and curve; there is no `presentationDuration` override or custom presentation animator.
+
+Presentation uses a full-screen cross dissolve. The callout appears only after presentation and cutout animations finish and its content has been measured. On Next, the callout fades out before scrolling begins; it fades back in after the new target is highlighted. Hidden or transitioning callouts do not accept taps or accessibility focus.
+
+Choose `transition: .move` to keep the cutout visible while scrolling and then move it to the new target, `.fade` to fade it out and back in, or `.scale` to close it and open it around the new target. All three use animation completions rather than timed layout guesses. The example's segmented picker lets you compare them with a wide card and a trailing 100×100 target.
+
+Geometry updates within a step track the target without an additional animation. Set `motion: .none` (or all three durations to zero) to disable presentation, callout, cutout, and automatic-scroll animation; Reduce Motion also disables them. Custom target preparation remains app-owned.
+
+Each successful `start` snapshots the owner's style through the end of dismissal. Assigning `tour.style` during a tour updates the next launch, preventing appearance changes halfway through a transition. Dynamic system and asset colors still resolve for the current appearance.
+
+The `callout` token styles the built-in `DefaultSpotlightCallout`: background, foreground, button foreground, font, corner radius, content insets, spacing, and shadow. Custom callout views own their visual appearance; the library still applies positioning and fade timing. The callout never travels visibly between targets.
+
+The modal host forwards Dynamic Type, layout direction, locale, and color scheme. Pass app-specific dependencies explicitly to custom callouts and chrome, or inject their environment values on those views.
+
+For custom chrome, use `.spotlight(controller, chrome:callout:)`. Chrome is inside the window's safe area. Reserve space for controls in the owner's token with `SpotlightStyleToken(calloutInsets: .init(top: 64, leading: 0, bottom: 8, trailing: 0))`.
+
+`SpotlightCalloutContext` provides:
+
+- `step`, zero-based `index`, and `count`;
+- `isFirst`, `isLast`, and `isSkippable`;
+- `cutoutFrame` in local overlay coordinates and `containerSize`;
+- `advance`, `skip`, and `finish` actions.
+
+The standard callout has Next/Done controls and a Skip control before the last step. Supply a custom callout to control wording, localization, colors, typography, or control placement. Step messages are strings supplied by the application; resolve them through your localization system.
+
+## Behavior
+
+```swift
+@Spotlight(
+    store: .userDefaults(namespace: "workspace.help"),
+    behavior: .init(
+        scrollsToTarget: true,
+        advancesOnBackgroundTap: false,
+        skipScope: .sequence,
+        missingTarget: .cancel,
+        targetTimeout: .seconds(5)
+    )
+) var tour
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `scrollsToTarget` | `true` | Attempt ordinary SwiftUI target scrolling. |
+| `advancesOnBackgroundTap` | `true` | Advance when the dimmed background is tapped. |
+| `skipScope` | `.sequence` | Skip only this sequence; `.allSequences` also records global opt-out in its store. |
+| `missingTarget` | `.cancel` | Finish with `targetUnavailable`; `.skipStep` attempts the following step. |
+| `targetTimeout` | Five seconds | Deadline for a missing target, not an artificial layout delay. |
+
+When a target is not available, the controller waits for valid geometry. It does not treat a zero-sized or missing frame as the entire screen. Obsolete geometry and timeout results from a previous step are ignored.
+
+A custom target `prepare` closure is an explicit preparation hook; it is not suppressed by `scrollsToTarget: false`. That setting controls the built-in automatic scrolling.
+
+## Lifecycle and navigation
+
+Call controller actions on the main actor:
+
+```swift
+let sequence = SpotlightSequence(id: "workspace.v1") {
+    SpotlightStep(target: WorkspaceTarget.notes, message: "Capture a new idea.")
+}
+
+let didStart = tour.start(sequence, onEvent: { event in
+    switch event {
+    case .revealed(let step):
+        print("Revealed:", step.id)
+    case .left(let step, let reason):
+        print("Left:", step.id, reason)
+    }
+}, onFinish: { reason in
+    if reason == .completed {
+        // Navigate or present the next screen here, after overlay dismissal.
+    }
+})
+```
+
+`start` returns `false` for a completed/skipped/disabled scenario, an invalid sequence, or a controller that is already active or dismissing. A rejected start does not call the supplied callbacks.
+
+`revealed` is emitted once per step when its overlay has usable target geometry. `left` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the callout or directly from the controller.
+
+| Exit reason | When used | Persistence |
+| --- | --- | --- |
+| `advanced` | Moving to the next step | No terminal record |
+| `completed` | Finishing or advancing past the last step | Marks the scenario completed |
+| `skipped` | Explicit skip | Marks it skipped; optionally disables its store |
+| `cancelled` | Explicit or system cancellation | No completion/skip record |
+| `targetUnavailable` | Missing target policy/deadline | No completion/skip record for that terminal outcome |
+
+With `.skipStep`, unavailable intermediate steps can be skipped and the remaining sequence can still complete. Use `.cancel` if every target must be shown.
+
+A presented overlay is dismissed before `onFinish` runs. If nothing was presented, completion can be immediate. Use `[weak self]` when callbacks capture an owner that retains the controller. `cancel()` never records completion. `isSkippable: false` prevents `skip()`, but does not prevent cancellation.
+
+## Custom scrolling and hosting boundaries
+
+For a custom scroll container, provide a preparation closure on the target:
+
+```swift
+Text("Quick notes")
+    .spotlightTarget(WorkspaceTarget.notes, prepare: {
+        // Ask your own scroll container to reveal this target.
+    })
+```
+
+Preparation must make the target's geometry available. For a lazy or custom container whose target does not exist yet, prepare the container before starting the sequence. Nested independent scroll containers also need an explicit bridge.
+
+SwiftUI preferences do not cross independent `UIHostingController` trees. When a SwiftUI cell is hosted separately inside UIKit, use the controller-taking overload:
+
+```swift
+Text("Quick notes")
+    .spotlightTarget(
+        WorkspaceTarget.notes,
+        in: tour,
+        shape: .roundedRectangle(cornerRadius: 16),
+        prepare: {
+            // Reveal the corresponding item in your UIKit container.
+        }
+    )
+```
+
+The library registers the view in the host's window. Several such cells can form a group, including a group that also contains ordinary SwiftUI targets.
+
+## UIKit targets
+
+Register the actual view rather than inspecting private UIKit subviews:
+
+```swift
+tour.setExternalTarget(WorkspaceTarget.search, inset: 6) { [weak searchView] window in
+    guard let searchView else { return nil }
+    return SpotlightUIKit.frame(of: searchView, in: window)
+}
+```
+
+The provider receives the window that owns this presentation host and returns a frame in that window's coordinates. `SpotlightUIKit.frame(of:in:)` rejects another window and hidden/transparent ancestor chains. Whole-bar helpers are available as `tabBarFrame(in:)` and `navigationBarFrame(in:)`.
+
+Registration and removal are observed. SwiftUI target registrations take priority over an external provider for the same target. External providers are reevaluated when the host/layout or registration changes; register again when UIKit geometry changes without causing a SwiftUI update. Avoid strong captures of target views.
+
+## Persistence and account scope
+
+`SpotlightStore.userDefaults()` uses namespace `spotlight`. Configure another namespace or a defaults container when needed:
+
+```swift
+let store = SpotlightStore.userDefaults(namespace: "workspace.help")
+let controller = SpotlightController(store: store)
+```
+
+A namespace isolates all stored progress and global opt-out. Reusing it intentionally shares progress between controllers. Internal key names are not part of the public API.
+
+`.ephemeral` stores no history: a finished or skipped scenario can restart even within the same process. It does not ignore the controller's active/dismissing guard.
+
+A custom `SpotlightStore` can bridge already-loaded account flags. Its hooks are synchronous `@MainActor @Sendable` closures. Perform network loading outside those hooks; create a new owner with the desired store after an account change.
+
+Local persistence does not guarantee progress across reinstalls, cleared app data, devices, or accounts unless the application provides those semantics.

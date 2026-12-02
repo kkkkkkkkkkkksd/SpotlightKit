@@ -1,0 +1,43 @@
+{
+  "configurations": [
+    {
+      "id": "C224A8BF-D5E8-43B1-95DE-DE24CD4B36AE",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "targetForVariableExpansion": {
+      "containerPath": "container:SpotlightExample.xcodeproj",
+      "identifier": "A1C0E09036CA0861A704982E",
+      "name": "SpotlightExample"
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:SpotlightExample.xcodeproj",
+        "identifier": "8B019511D8584FC7B6BE3790",
+        "name": "SpotlightUnitTests"
+      },
+      "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:SpotlightExample.xcodeproj",
+        "identifier": "3A400AD3E9FF7ED55CC2E672",
+        "name": "SpotlightHostingTests"
+      },
+      "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:SpotlightExample.xcodeproj",
+        "identifier": "0598ED5DD52BDFAFC24D1905",
+        "name": "SpotlightUITests"
+      },
+      "parallelizable": false
+    }
+  ],
+  "version": 1
+}
