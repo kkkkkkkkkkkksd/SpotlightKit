@@ -3,7 +3,7 @@ import SpotlightKit
 
 @MainActor
 struct TourScreen<Content: View>: View {
-    @State private var session = TourSession()
+    @StateObject private var session = TourSession()
     @ViewBuilder let content: (TourSession) -> Content
 
     var body: some View {

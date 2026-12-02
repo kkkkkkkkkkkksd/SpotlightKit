@@ -1,16 +1,18 @@
-import Observation
+import Combine
 import UIKit
 
 /// One controller per presentation host. All entry points share the same lifecycle.
-@MainActor @Observable
-public final class SpotlightController {
-    public private(set) var currentStep: SpotlightStep?
-    public private(set) var currentIndex = 0
-    public private(set) var isPresented = false
-    public private(set) var stepToken = UUID()
+@MainActor
+public final class SpotlightController: ObservableObject {
+    @Published public private(set) var currentStep: SpotlightStep?
+    @Published public private(set) var currentIndex = 0
+    @Published public private(set) var isPresented = false
+    @Published public private(set) var stepToken = UUID()
     public let behavior: SpotlightBehavior
     /// Defaults for the next tour. Changes during a tour take effect on its next start.
-    public var style: SpotlightStyleToken
+    public var style: SpotlightStyleToken {
+        willSet { objectWillChange.send() }
+    }
 
     private var sequence: SpotlightSequence?
     private var revealed = false
@@ -21,20 +23,19 @@ public final class SpotlightController {
     private var onFinish: ((SpotlightExitReason) -> Void)?
     private let store: SpotlightStore
     private var activeStyle: SpotlightStyleToken?
-    private var externalTargets: [AnyHashable: SpotlightExternalTarget] = [:]
-    private var bridgedTargets: [UUID: SpotlightBridgedTarget] = [:]
-    private(set) var resolvedTarget: SpotlightResolvedTarget?
-    private(set) var isPreparingTarget = false
-    private(set) var isTransitioningOut = false
-    private(set) var isPresentationReady = false
+    @Published private var externalTargets: [AnyHashable: SpotlightExternalTarget] = [:]
+    @Published private var bridgedTargets: [UUID: SpotlightBridgedTarget] = [:]
+    @Published private(set) var resolvedTarget: SpotlightResolvedTarget?
+    @Published private(set) var isPreparingTarget = false
+    @Published private(set) var isTransitioningOut = false
+    @Published private(set) var isPresentationReady = false
 
     public nonisolated init(
         style: SpotlightStyleToken = .default,
         store: SpotlightStore = .userDefaults(),
         behavior: SpotlightBehavior = .init()
     ) {
-        // Initialize Observation's storage directly; the accessor is MainActor-isolated.
-        self._style = style
+        self.style = style
         self.store = store
         self.behavior = behavior
     }
@@ -105,7 +106,10 @@ public final class SpotlightController {
         bridgedTargets[id] = target
     }
 
-    func removeBridgedTarget(_ id: UUID) { bridgedTargets[id] = nil }
+    func removeBridgedTarget(_ id: UUID) {
+        guard bridgedTargets[id] != nil else { return }
+        bridgedTargets[id] = nil
+    }
 
     func bridgedTargets(for id: AnyHashable, in window: UIWindow?) -> [SpotlightBridgedTarget] {
         guard let window else { return [] }
@@ -115,8 +119,8 @@ public final class SpotlightController {
 
     func updateTarget(_ target: SpotlightResolvedTarget?, token: UUID) {
         guard token == stepToken, isActive else { return }
-        resolvedTarget = target
-        if target != nil, !isPreparingTarget { isPresented = true }
+        if resolvedTarget != target { resolvedTarget = target }
+        if target != nil, !isPreparingTarget, !isPresented { isPresented = true }
     }
 
     func targetPreparationDidComplete(token: UUID) {

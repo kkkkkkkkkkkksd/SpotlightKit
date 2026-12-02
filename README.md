@@ -7,7 +7,7 @@
 <p align="center"><strong>A little guidance. A confident next step.</strong><br>Contextual onboarding for SwiftUI, with app-owned content and a small integration surface.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/iOS-17%2B-111827" alt="iOS 17 or newer">
+  <img src="https://img.shields.io/badge/iOS-16%2B-111827" alt="iOS 16 or newer">
   <img src="https://img.shields.io/badge/Swift_tools-5.9%2B-F05138" alt="Swift tools 5.9 or newer">
   <img src="https://img.shields.io/badge/Swift_Package_Manager-supported-6366F1" alt="Swift Package Manager supported">
   <img src="https://img.shields.io/badge/dependencies-0-059669" alt="No third-party dependencies">
@@ -50,12 +50,12 @@ The SwiftUI example on iPhone 17e running iOS 26.5. Tapping Next opens the Lesso
 
 | Requirement | Value |
 | --- | --- |
-| Runtime | iOS 17+ / iPadOS 17+ |
+| Runtime | iOS 16+ / iPadOS 16+ |
 | Package manifest | Swift tools 5.9+ |
-| Frameworks | SwiftUI, Observation, UIKit |
+| Frameworks | SwiftUI, Combine, UIKit |
 | External dependencies | None |
 
-The current test runs use Xcode 26.6 with iOS 17.5 and iOS 26.5 simulators. The package is iOS-only; `swift test` on a macOS host is not the supported test runner.
+The current test runs use Xcode 26.6 with iOS 16.1, 17.5 and 26.5 simulators. The package is iOS-only; `swift test` on a macOS host is not the supported test runner.
 
 ## Installation
 
@@ -275,7 +275,7 @@ Edit the targets, messages and step order for both tours in [AppOnboarding.swift
 
 Choose **SwiftUI** or **UIKit** on launch to run the same five-step lesson tour with native navigation and tab bars. The three tabs are Home, Lessons, and Settings. Choose a transition, duration, and backdrop color in Settings, then start the tour from Home. The first step highlights the Lessons tab button. Next opens Lessons. The last step highlights the return button in the navigation bar. The custom callout shows progress across the entire tour. **Animation playground** opens the original two-target scroll demo. All examples use ephemeral storage.
 
-Run `bash Example/test-navigation.sh` to exercise both lesson tours on installed iPhones from both iOS design generations (17–18 and 26+). The command requires both runtimes and keeps screenshots as XCTest attachments.
+Run `bash Example/test-navigation.sh` to exercise both lesson tours on installed iPhones from all three runtime groups (16.x, 17–25 and 26+). The command requires one simulator from each group and keeps screenshots as XCTest attachments. Use `bash Example/test-navigation.sh --all` to run the full test plan across the same three groups.
 
 ```sh
 # Pure controller, ownership, persistence, and layout tests
@@ -290,7 +290,7 @@ xcodebuild test -project Example/SpotlightExample.xcodeproj \
 
 In Xcode, select the `SpotlightExample` scheme and press ⌘U to run all suites. Under `Example/Tests`, unit tests exercise the package directly, hosting tests mount its views in an app window, and UI tests drive the demo as a user would. To run one suite from the command line, add a filter such as `-only-testing:SpotlightHostingTests`.
 
-Replace the destination with an installed simulator. Tests cover step transitions, cancellation, namespace isolation, View/ViewModel ownership, hosting boundaries, presentation dismissal, and Next/Skip interactions. Snapshot tests compare the first and last SwiftUI steps against separate references for iPhone 15 Pro (iOS 17.5) and iPhone 17e (iOS 26.5). [Running and updating snapshots](AI/testing/TESTING.md#swiftui-snapshots)
+Replace the destination with an installed simulator. Tests cover step transitions, cancellation, namespace isolation, View/ViewModel ownership, hosting boundaries, presentation dismissal, and Next/Skip interactions. Snapshot tests compare the first and last SwiftUI steps against separate references for iPhone 14 Pro (iOS 16.1), iPhone 15 Pro (iOS 17.5) and iPhone 17e (iOS 26.5). [Running and updating snapshots](AI/testing/TESTING.md#swiftui-snapshots)
 
 ## Versioning and releases
 

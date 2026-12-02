@@ -4,6 +4,8 @@ Changes are recorded by release tag.
 
 ## Unreleased
 
+- Support iOS 16.0 in the library and example. SwiftUI owners use Combine observation across all supported systems.
+
 - Rename the public step events `revealed` and `left` to `opened` and `leaving`. Their payloads and delivery timing are unchanged.
 - Localize the example interface in English and Russian.
 

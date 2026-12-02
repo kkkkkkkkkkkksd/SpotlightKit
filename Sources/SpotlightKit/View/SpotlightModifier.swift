@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 struct SpotlightModifier<Callout: View, Chrome: View>: ViewModifier {
-    let controller: SpotlightController
+    @ObservedObject var controller: SpotlightController
     private var style: SpotlightStyleToken { controller.presentationStyle }
     private var motion: SpotlightMotion { style.motion.respectingReduceMotion(reduceMotion) }
     let chrome: (SpotlightCalloutContext) -> Chrome
@@ -61,11 +61,8 @@ private extension SpotlightModifier {
         let external = controller.currentStep.flatMap { controller.externalTarget(for: $0.target) }
         let target = resolvedTarget(anchors: targetAnchors, bridged: bridged, external: external, geo: geo, window: window)
         Color.clear
-            .onChange(of: target, initial: true) { _, target in
-                controller.updateTarget(target, token: token)
-            }
-            .onChange(of: token) { _, newToken in
-                controller.updateTarget(target, token: newToken)
+            .onSpotlightValueChange(of: TargetMeasurement(token: token, target: target), initial: true) { measurement in
+                controller.updateTarget(measurement.target, token: measurement.token)
             }
             .task(id: PreparationID(token: token, hasCustomPreparation: prepare != nil,
                                    hasScrollTarget: scrollTarget != nil, awaitingExit: controller.isTransitioningOut)) {
@@ -119,6 +116,11 @@ private extension SpotlightModifier {
         } else { return nil }
         return SpotlightLayout.target(rect: frame, shape: shape, inset: inset)
     }
+}
+
+private struct TargetMeasurement: Equatable {
+    let token: UUID
+    let target: SpotlightResolvedTarget?
 }
 
 private struct PreparationID: Equatable {

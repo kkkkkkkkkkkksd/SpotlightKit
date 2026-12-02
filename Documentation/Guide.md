@@ -21,7 +21,7 @@ final class WorkspaceViewModel {
 
 In a View, SwiftUI state retains the selected controller across value reconstruction while the view identity stays the same. In a view model, the controller belongs to that model. The wrapper does not read uninstalled SwiftUI State in a view model.
 
-`SpotlightController` uses `@Observable` and `@MainActor`. Constructing it and obtaining its reference do not require main-actor isolation; reading its state and invoking its actions do. The wrapper does not silently dispatch work to another actor or isolate an entire view model. No controller subclass is required.
+`SpotlightController` conforms to `ObservableObject` and is `@MainActor`. SwiftUI views with `@Spotlight` observe it automatically. A view that accepts a controller and displays its state directly can use `@ObservedObject`. Constructing it and obtaining its reference do not require main-actor isolation; reading its state and invoking its actions do. The wrapper does not silently dispatch work to another actor or isolate an entire view model. No controller subclass is required.
 
 For dependency injection, instantiate `SpotlightController(style:store:behavior:)` directly and pass the same instance to its owner and presentation host. All three arguments are optional.
 

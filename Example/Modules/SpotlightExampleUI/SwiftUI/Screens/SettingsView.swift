@@ -2,7 +2,7 @@ import SwiftUI
 import SpotlightKit
 
 struct SettingsView: View {
-    @Bindable var settings: TourSettings
+    @ObservedObject var settings: TourSettings
 
     var body: some View {
         Form {

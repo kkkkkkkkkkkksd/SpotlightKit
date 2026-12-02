@@ -11,11 +11,11 @@ extension SpotlightCutoutTransition {
     }
 }
 
-@Observable @MainActor
-final class TourSettings {
-    var transition = SpotlightCutoutTransition.fade
-    var duration = 0.25
-    var backdrop = Color.black
+@MainActor
+final class TourSettings: ObservableObject {
+    @Published var transition = SpotlightCutoutTransition.fade
+    @Published var duration = 0.25
+    @Published var backdrop = Color.black
 
     var style: SpotlightStyleToken {
         SpotlightStyleToken(

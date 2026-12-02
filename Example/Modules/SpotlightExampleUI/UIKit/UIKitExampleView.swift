@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct UIKitExampleView: UIViewControllerRepresentable {
-    let session: TourSession
+    @ObservedObject var session: TourSession
     let close: () -> Void
 
     func makeUIViewController(context: Context) -> ExampleTabBarController {

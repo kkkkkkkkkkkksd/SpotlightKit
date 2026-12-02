@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
-    let controller: SpotlightController
+    @ObservedObject var controller: SpotlightController
     let style: SpotlightStyleToken
     let callout: (SpotlightCalloutContext) -> Callout
     let chrome: (SpotlightCalloutContext) -> Chrome
@@ -15,6 +15,8 @@ struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
     @State private var settledToken: UUID?
     @State private var measuredToken: UUID?
     @State private var isCalloutInteractive = false
+    @State private var animationPhase = 0.0
+    @State private var phaseCompletion: (() -> Void)?
     @AccessibilityFocusState private var isCalloutFocused: Bool
 
     var body: some View {
@@ -51,14 +53,19 @@ struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
                         .accessibilityLabel(Text("Waiting for the highlighted element"))
                 }
             }
+            .modifier(SpotlightAnimationObserver(phase: animationPhase) { finishedPhase in
+                guard animationPhase == finishedPhase, let completion = phaseCompletion else { return }
+                phaseCompletion = nil
+                completion()
+            })
             .accessibilityAction(.escape) { controller.cancel() }
-            .onChange(of: controller.stepToken) { _, token in
+            .onSpotlightValueChange(of: controller.stepToken) { token in
                 if controller.isTransitioningOut { hideCurrentStep(for: token) }
             }
-            .onChange(of: isCalloutReady, initial: true) { _, ready in
+            .onSpotlightValueChange(of: isCalloutReady, initial: true) { ready in
                 if ready { showCalloutIfReady() }
             }
-            .onChange(of: readyStep, initial: true) { _, ready in
+            .onSpotlightValueChange(of: readyStep, initial: true) { ready in
                 guard let ready else { return }
                 display(ready)
             }
@@ -106,7 +113,15 @@ private extension SpotlightOverlayView {
             completion()
             return
         }
-        withAnimation(animation, completionCriteria: .removed, changes, completion: completion)
+        if #available(iOS 17, *) {
+            withAnimation(animation, completionCriteria: .removed, changes, completion: completion)
+        } else {
+            phaseCompletion = completion
+            withAnimation(animation) {
+                changes()
+                animationPhase += 1
+            }
+        }
     }
 
     func hideCurrentStep(for token: UUID) {
@@ -186,14 +201,14 @@ private extension SpotlightOverlayView {
                 .fixedSize(horizontal: false, vertical: true)
                 .background {
                     GeometryReader { measurement in
-                        Color.clear.onChange(of: CalloutMeasurement(token: token, height: measurement.size.height), initial: true) { _, value in
+                        Color.clear.onSpotlightValueChange(of: CalloutMeasurement(token: token, height: measurement.size.height), initial: true) { value in
                             calloutHeight = value.height
                             measuredToken = value.token
                         }
                     }
                 }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .spotlightScrollBounce()
         .frame(width: frame.width, height: frame.height)
         .position(x: frame.midX, y: frame.midY)
         .accessibilityElement(children: .contain)

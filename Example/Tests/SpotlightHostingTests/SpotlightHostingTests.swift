@@ -106,7 +106,7 @@ final class SpotlightHostingTests: XCTestCase {
                     Color.red.frame(height: 44)
                         .background {
                             GeometryReader { geometry in
-                                Color.clear.onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
+                                Color.clear.onSpotlightValueChange(of: geometry.frame(in: .global), initial: true) { frame in
                                     guard frame.width > 0, chromeFrame == nil else { return }
                                     chromeFrame = frame
                                     measured.fulfill()
@@ -495,8 +495,8 @@ private struct WrapperLifecycleView: View {
 
     var body: some View {
         Text("Step \(spotlight.currentIndex)")
-            .onChange(of: render, initial: true) { _, render in onRead(render, spotlight) }
-            .onChange(of: spotlight.currentIndex) { _, index in onIndexChange(index) }
+            .onSpotlightValueChange(of: render, initial: true) { render in onRead(render, spotlight) }
+            .onSpotlightValueChange(of: spotlight.currentIndex) { index in onIndexChange(index) }
     }
 }
 

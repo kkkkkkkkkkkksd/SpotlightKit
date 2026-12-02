@@ -4,7 +4,7 @@ import SwiftUI
 /// Store and behavior are fixed for the owner's lifetime. Change controller.style before starting a tour.
 @propertyWrapper
 public struct Spotlight: DynamicProperty {
-    @State private var viewController: SpotlightController
+    @StateObject private var viewController: SpotlightController
     private let ownerController: SpotlightController
     private var isInstalled = false
 
@@ -15,7 +15,7 @@ public struct Spotlight: DynamicProperty {
     ) {
         let controller = SpotlightController(style: style, store: store, behavior: behavior)
         ownerController = controller
-        _viewController = State(initialValue: controller)
+        _viewController = StateObject(wrappedValue: controller)
     }
 
     public var wrappedValue: SpotlightController {

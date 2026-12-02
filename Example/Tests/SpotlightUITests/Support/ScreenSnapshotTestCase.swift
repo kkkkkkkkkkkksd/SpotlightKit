@@ -12,17 +12,17 @@ class ScreenSnapshotTestCase: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         let device = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]
-        let references = ["17.5": "iPhone16,1", "26.5": "iPhone18,5"]
+        let references = ["16.1": "iPhone15,2", "17.5": "iPhone16,1", "26.5": "iPhone18,5"]
         try XCTSkipUnless(
             device != nil && references[runtime] == device,
-            "References require iPhone 15 Pro (17.5) or iPhone 17e (26.5)."
+            "References require iPhone 14 Pro (16.1), iPhone 15 Pro (17.5) or iPhone 17e (26.5)."
         )
     }
 
     func screenshotBelowStatusBar(in app: XCUIApplication) throws -> UIImage {
         let capture = try XCTUnwrap(app.screenshot().image.cgImage)
         let scale = CGFloat(capture.width) / app.frame.width
-        // Both reference iPhones place their status icons above 40 pt, clear of the toolbar cutout.
+        // The reference iPhones place their status icons above 40 pt, clear of the toolbar cutout.
         let top = (40 * scale).rounded()
         let bounds = CGRect(x: 0, y: top, width: CGFloat(capture.width), height: CGFloat(capture.height) - top)
         let cropped = try XCTUnwrap(capture.cropping(to: bounds))

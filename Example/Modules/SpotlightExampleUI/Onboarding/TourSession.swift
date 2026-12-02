@@ -1,13 +1,13 @@
 import SwiftUI
 import SpotlightKit
 
-@MainActor @Observable
-final class TourSession {
-    @ObservationIgnored @Spotlight(store: .ephemeral) var tour
+@MainActor
+final class TourSession: ObservableObject {
+    @Spotlight(store: .ephemeral) var tour
 
     let settings = TourSettings()
-    var tab = ExampleTab.home
-    private(set) var result = ""
+    @Published var tab = ExampleTab.home
+    @Published private(set) var result = ""
 
     func start() {
         result = ""

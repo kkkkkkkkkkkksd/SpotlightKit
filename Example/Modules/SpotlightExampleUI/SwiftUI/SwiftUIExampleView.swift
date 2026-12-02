@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SwiftUIExampleView: View {
-    @Bindable var session: TourSession
+    @ObservedObject var session: TourSession
     let close: () -> Void
 
     var body: some View {
