@@ -2,10 +2,10 @@ import SwiftUI
 import SpotlightKit
 
 final class SettingsViewController: UIViewController {
-    private let settings: TourSettings
+    private let style: OnboardingStyle
 
-    init(settings: TourSettings) {
-        self.settings = settings
+    init(style: OnboardingStyle) {
+        self.style = style
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -23,10 +23,10 @@ final class SettingsViewController: UIViewController {
     private func makeTransitionPicker() -> UISegmentedControl {
         let modes = SpotlightCutoutTransition.allCases
         let picker = UISegmentedControl(items: modes.map(\.displayTitle))
-        picker.selectedSegmentIndex = modes.firstIndex(of: settings.transition) ?? 0
-        picker.addAction(UIAction { [settings, weak picker] _ in
+        picker.selectedSegmentIndex = modes.firstIndex(of: style.transition) ?? 0
+        picker.addAction(UIAction { [style, weak picker] _ in
             guard let index = picker?.selectedSegmentIndex, modes.indices.contains(index) else { return }
-            settings.transition = modes[index]
+            style.transition = modes[index]
         }, for: .valueChanged)
         return picker
     }
@@ -34,14 +34,14 @@ final class SettingsViewController: UIViewController {
     private func addDurationControls(to stack: UIStackView) {
         let slider = UISlider()
         slider.maximumValue = 0.75
-        slider.value = Float(settings.duration)
+        slider.value = Float(style.duration)
         slider.accessibilityLabel = L10n.duration
         let label = UILabel()
-        label.text = L10n.durationValue(settings.duration)
-        slider.addAction(UIAction { [settings, weak slider] _ in
+        label.text = L10n.durationValue(style.duration)
+        slider.addAction(UIAction { [style, weak slider] _ in
             guard let slider else { return }
-            settings.duration = Double(slider.value)
-            label.text = L10n.durationValue(settings.duration)
+            style.duration = Double(slider.value)
+            label.text = L10n.durationValue(style.duration)
         }, for: .valueChanged)
         stack.addArrangedSubview(label)
         stack.addArrangedSubview(slider)
@@ -51,10 +51,10 @@ final class SettingsViewController: UIViewController {
         let color = UIColorWell()
         color.title = L10n.backdrop
         color.supportsAlpha = false
-        color.selectedColor = UIColor(settings.backdrop)
-        color.addAction(UIAction { [settings, weak color] _ in
+        color.selectedColor = UIColor(style.backdrop)
+        color.addAction(UIAction { [style, weak color] _ in
             guard let selected = color?.selectedColor else { return }
-            settings.backdrop = Color(selected)
+            style.backdrop = Color(selected)
         }, for: .valueChanged)
         let label = UILabel()
         label.text = color.title

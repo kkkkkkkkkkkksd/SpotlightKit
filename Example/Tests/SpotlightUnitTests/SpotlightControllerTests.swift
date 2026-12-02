@@ -6,7 +6,7 @@ import SwiftUI
 final class SpotlightControllerTests: XCTestCase {
     private enum Target: Hashable { case calendar, diary }
 
-    func testNextCannotPrepareUntilOutgoingCalloutHasHidden() {
+    func testNextCannotPrepareUntilOutgoingTipHasHidden() {
         let controller = SpotlightController(store: .ephemeral)
         controller.start(sequence())
         controller.updateTarget(target, token: controller.stepToken)

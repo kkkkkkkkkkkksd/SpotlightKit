@@ -9,10 +9,10 @@ Use `@Spotlight` inside a SwiftUI View or a view model:
 ```swift
 @MainActor
 final class WorkspaceViewModel {
-    @Spotlight var tour
+    @Spotlight var onboarding
 
     func showIntroduction() {
-        tour.start(SpotlightSequence(id: "workspace.v1") {
+        onboarding.start(SpotlightSequence(id: "workspace.v1") {
             SpotlightStep(target: "workspace", message: "Keep your ideas together.")
         })
     }
@@ -25,7 +25,7 @@ In a View, SwiftUI state retains the selected controller across value reconstruc
 
 For dependency injection, instantiate `SpotlightController(style:store:behavior:)` directly and pass the same instance to its owner and presentation host. All three arguments are optional.
 
-Store and behavior are fixed for the owner's lifetime. Passing different initializer arguments during a redraw of the same View does not replace its existing controller. Create a new owner or change the View identity to change the account or persistence scope. Change the existing controller's `style` to configure the next tour. One controller must not be shared by independent presentation hosts.
+Store and behavior are fixed for the owner's lifetime. Passing different initializer arguments during a redraw of the same View does not replace its existing controller. Create a new owner or change the View identity to change the account or persistence scope. Change the existing controller's `style` to configure the next onboarding sequence. One controller must not be shared by independent presentation hosts.
 
 ## Define scenarios and targets
 
@@ -60,13 +60,13 @@ SpotlightKit assigns distinct identities to repeated targets in the sequence. Su
 
 Mark a view with `.spotlightTarget(...)`, then attach `.spotlight(controller)` to a suitable common ancestor. The host owns presentation, geometry, and ordinary SwiftUI scrolling.
 
-Configuration precedence is **step → target → owner style**. Step and target overrides cover shape and inset. The owner's token includes dimming, callout placement, margins, reserved chrome space, and animation. Storage and behavior are separate from appearance:
+Configuration precedence is **step → target → owner style**. Step and target overrides cover `shape` and `highlightPadding`. The owner's token includes dimming, tip placement, margins, reserved overlay space, and animation. Storage and behavior are separate from appearance:
 
 ```swift
-@Spotlight private var standardTour
-@Spotlight(store: .ephemeral) private var previewTour
+@Spotlight private var standardOnboarding
+@Spotlight(store: .ephemeral) private var previewOnboarding
 @Spotlight(style: .onboarding, store: .userDefaults(namespace: "workspace"))
-private var tour
+private var onboarding
 ```
 
 `SpotlightStyleToken()` is a complete default token. Override only the values your app needs:
@@ -77,8 +77,8 @@ extension SpotlightStyleToken {
         .init(
             backdrop: .init(color: .black, opacity: 0.65),
             transition: .fade,
-            motion: .init(duration: 0.25, calloutDuration: 0.15, curve: .easeInOut),
-            callout: .init(background: .white, foreground: .black, buttonForeground: .indigo)
+            motion: .init(duration: 0.25, tipDuration: 0.15, curve: .easeInOut),
+            tip: .init(background: .white, foreground: .black, buttonForeground: .indigo)
         )
     }
 }
@@ -87,39 +87,39 @@ extension SpotlightStyleToken {
 | `SpotlightStyleToken` option | Default |
 | --- | --- |
 | `backdrop.color`, `backdrop.opacity` | Black, `0.7` |
-| `shape`, `inset` | Capsule, `8` points per side |
-| `calloutPlacement` | Automatic |
-| `calloutSpacing` | `12` points |
-| `calloutHorizontalMargin` | `16` points |
-| `calloutInsets` | Zero |
+| `shape`, `highlightPadding` | Capsule, `8` points per side |
+| `tipPlacement` | Automatic |
+| `tipSpacing` | `12` points |
+| `tipHorizontalMargin` | `16` points |
+| `tipInsets` | Zero |
 | `motion` | Ease in/out, `0.25` seconds per library-owned phase |
 | `transition` | `.move` (`.fade` and `.scale` are also available) |
-| `callout` | Semantic system background and primary text/buttons, body font, radius `16`, content insets `16`, spacing `12`, subtle shadow |
+| `tip` | Semantic system background and primary text/buttons, body font, radius `16`, content insets `16`, spacing `12`, subtle shadow |
 
-Motion supports `duration` for all library-owned phases, or individual `calloutDuration`, `cutoutDuration`, and `scrollDuration` overrides. The shared `curve` is `.easeInOut`, `.easeIn`, `.easeOut`, or `.linear`. Durations are seconds per phase, not the total duration of a step change. Zero disables a phase; negative and non-finite values become zero. Opacity is clamped to `0...1` (non-finite values use `0.7`). UIKit's native full-screen cross dissolve keeps its system duration and curve; there is no `presentationDuration` override or custom presentation animator.
+Motion supports `duration` for all library-owned phases, or individual `tipDuration`, `cutoutDuration`, and `scrollDuration` overrides. The shared `curve` is `.easeInOut`, `.easeIn`, `.easeOut`, or `.linear`. Durations are seconds per phase, not the total duration of a step change. Zero disables a phase; negative and non-finite values become zero. Opacity is clamped to `0...1` (non-finite values use `0.7`). UIKit's native full-screen cross dissolve keeps its system duration and curve; there is no `presentationDuration` override or custom presentation animator.
 
-Presentation uses a full-screen cross dissolve. The callout appears only after presentation and cutout animations finish and its content has been measured. On Next, the callout fades out before scrolling begins; it fades back in after the new target is highlighted. Hidden or transitioning callouts do not accept taps or accessibility focus.
+Presentation uses a full-screen cross dissolve. The tip appears only after presentation and cutout animations finish and its content has been measured. On Next, the tip fades out before scrolling begins; it fades back in after the new target is highlighted. Hidden or transitioning tips do not accept taps or accessibility focus.
 
 Choose `transition: .move` to keep the cutout visible while scrolling and then move it to the new target, `.fade` to fade it out and back in, or `.scale` to close it and open it around the new target. All three use animation completions rather than timed layout guesses. The example's segmented picker lets you compare them with a wide card and a trailing 100×100 target.
 
-Geometry updates within a step track the target without an additional animation. Set `motion: .none` (or all three durations to zero) to disable presentation, callout, cutout, and automatic-scroll animation; Reduce Motion also disables them. Custom target preparation remains app-owned.
+Geometry updates within a step track the target without an additional animation. Set `motion: .none` (or all three durations to zero) to disable presentation, tip, cutout, and automatic-scroll animation; Reduce Motion also disables them. Custom target preparation remains app-owned.
 
-Each successful `start` snapshots the owner's style through the end of dismissal. Assigning `tour.style` during a tour updates the next launch, preventing appearance changes halfway through a transition. Dynamic system and asset colors still resolve for the current appearance.
+Each successful `start` snapshots the owner's style through the end of dismissal. Assigning `onboarding.style` during a tour updates the next launch, preventing appearance changes halfway through a transition. Dynamic system and asset colors still resolve for the current appearance.
 
-The `callout` token styles the built-in `DefaultSpotlightCallout`: background, foreground, button foreground, font, corner radius, content insets, spacing, and shadow. Custom callout views own their visual appearance; the library still applies positioning and fade timing. The callout never travels visibly between targets.
+The `tip` token styles the built-in `DefaultSpotlightTip`: background, foreground, button foreground, font, corner radius, content insets, spacing, and shadow. Custom tip views own their visual appearance; the library still applies positioning and fade timing. The tip never travels visibly between targets.
 
-The modal host forwards Dynamic Type, layout direction, locale, and color scheme. Pass app-specific dependencies explicitly to custom callouts and chrome, or inject their environment values on those views.
+The modal host forwards Dynamic Type, layout direction, locale, and color scheme. Pass app-specific dependencies explicitly to custom tips and overlay, or inject their environment values on those views.
 
-For custom chrome, use `.spotlight(controller, chrome:callout:)`. Chrome is inside the window's safe area. Reserve space for controls in the owner's token with `SpotlightStyleToken(calloutInsets: .init(top: 64, leading: 0, bottom: 8, trailing: 0))`.
+Use the `overlay:` closure of `.spotlight(_:overlay:tip:)` to place extra controls inside the presentation’s safe area. Reserve space for controls in the owner's token with `SpotlightStyleToken(tipInsets: .init(top: 64, leading: 0, bottom: 8, trailing: 0))`.
 
-`SpotlightCalloutContext` provides:
+`SpotlightTipContext` provides:
 
-- `step`, one-based `stepNumber`, total `count`, and zero-based `index`;
-- `isFirst`, `isLast`, and `isSkippable`;
+- `step`, one-based `stepNumber`, total `stepCount`, and zero-based `index`;
+- `isFirstStep`, `isLastStep`, and `isSkippable`;
 - `cutoutFrame` in local overlay coordinates and `containerSize`;
 - `advance` for both Next and Done, `skip` to skip, and `finish` for deliberate early completion.
 
-The standard callout displays Next, Done and Skip in English. Supply a custom callout to control wording, localization, colors, typography, or control placement. Step messages are strings supplied by the application; resolve them through your localization system.
+The standard tip displays Next, Done and Skip in English. Supply a custom tip to control wording, localization, colors, typography, or control placement. Step messages are strings supplied by the application; resolve them through your localization system.
 
 ## Behavior
 
@@ -133,7 +133,7 @@ The standard callout displays Next, Done and Skip in English. Supply a custom ca
         missingTarget: .cancel,
         targetTimeout: .seconds(5)
     )
-) var tour
+) var onboarding
 ```
 
 | Option | Default | Meaning |
@@ -160,7 +160,7 @@ SpotlightStep(
 )
 ```
 
-The action runs on the main actor after advancing to the next step. Skipping, cancellation, an unavailable target, and finishing the last step bypass it. Use `onEvent` to observe the tour: `opened` means the callout is ready for interaction, and `leaving` reports the step being exited and the reason.
+The action runs on the main actor after advancing to the next step. Skipping, cancellation, an unavailable target, and finishing the last step bypass it. Use `onEvent` to observe the tour: `opened` means the tip is ready for interaction, and `leaving` reports the step being exited and the reason.
 
 Call controller actions on the main actor:
 
@@ -169,7 +169,7 @@ let sequence = SpotlightSequence(id: "workspace.v1") {
     SpotlightStep(target: WorkspaceTarget.notes, message: "Capture a new idea.")
 }
 
-let didStart = tour.start(sequence, onEvent: { event in
+let didStart = onboarding.start(sequence, onEvent: { event in
     switch event {
     case .opened(let step):
         print("Opened:", step.id)
@@ -185,7 +185,7 @@ let didStart = tour.start(sequence, onEvent: { event in
 
 `start` returns `false` for a completed/skipped/disabled scenario, an invalid sequence, or a controller that is already active or dismissing. A rejected start does not call the supplied callbacks.
 
-`opened` is emitted once per step when its callout is ready for interaction. `leaving` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the callout or directly from the controller.
+`opened` is emitted once per step when its tip is ready for interaction. `leaving` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the tip or directly from the controller.
 
 | Exit reason | When used | Persistence |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ SwiftUI preferences do not cross independent `UIHostingController` trees. When a
 Text("Quick notes")
     .spotlightTarget(
         WorkspaceTarget.notes,
-        in: tour,
+        in: onboarding,
         shape: .roundedRectangle(cornerRadius: 16),
         prepare: {
             // Reveal the corresponding item in your UIKit container.
@@ -235,7 +235,7 @@ For a native labeled tab in a SwiftUI `TabView` or UIKit `UITabBar`, use `Spotli
 For other UIKit controls, register their actual view:
 
 ```swift
-tour.setExternalTarget(WorkspaceTarget.search, inset: 6) { [weak searchView] window in
+onboarding.setExternalTarget(WorkspaceTarget.search, highlightPadding: 6) { [weak searchView] window in
     guard let searchView else { return nil }
     return SpotlightUIKit.frame(of: searchView, in: window)
 }

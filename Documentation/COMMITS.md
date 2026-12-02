@@ -13,8 +13,8 @@ Write the subject and any optional body in English. Subject format: `<type>: <de
 
 | Prefix | Use when | Example |
 | --- | --- | --- |
-| `fix` | Correct existing behavior that is broken or unintended | `fix: preserve callout dismissal order` |
-| `feat` | Add a user-facing capability, reusable component or public API | `feat: add custom callout support` |
+| `fix` | Correct existing behavior that is broken or unintended | `fix: preserve tip dismissal order` |
+| `feat` | Add a user-facing capability, reusable component or public API | `feat: add custom tip support` |
 | `update` | Adjust existing behavior, appearance, dependencies, configuration or tooling | `update: adjust default backdrop opacity` |
 | `create` | Establish initial scaffolding, an empty target or first-time infrastructure | `create: add initial example application` |
 | `refactor` | Improve internal structure while preserving observable behavior | `refactor: simplify cutout frame calculation` |

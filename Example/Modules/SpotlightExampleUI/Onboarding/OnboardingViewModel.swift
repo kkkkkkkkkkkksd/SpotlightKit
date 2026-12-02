@@ -2,22 +2,22 @@ import SwiftUI
 import SpotlightKit
 
 @MainActor
-final class TourSession: ObservableObject {
-    @Spotlight(store: .ephemeral) var tour
+final class OnboardingViewModel: ObservableObject {
+    @Spotlight(store: .ephemeral) var onboarding
 
-    let settings = TourSettings()
+    let style = OnboardingStyle()
     @Published var tab = ExampleTab.home
     @Published private(set) var result = ""
 
     func start() {
         result = ""
-        tour.style = settings.style
+        onboarding.style = style.token
 
         let sequence = AppOnboarding.lessons(openLessons: { [weak self] in
             self?.tab = .lesson
         })
         let analytics = AppAnalytics.shared
-        let started = tour.start(
+        let started = onboarding.start(
             sequence,
             onEvent: { event in
                 switch event {

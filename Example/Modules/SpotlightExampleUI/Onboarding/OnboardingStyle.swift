@@ -12,19 +12,19 @@ extension SpotlightCutoutTransition {
 }
 
 @MainActor
-final class TourSettings: ObservableObject {
+final class OnboardingStyle: ObservableObject {
     @Published var transition = SpotlightCutoutTransition.fade
     @Published var duration = 0.25
     @Published var backdrop = Color.black
 
-    var style: SpotlightStyleToken {
+    var token: SpotlightStyleToken {
         SpotlightStyleToken(
             backdrop: .init(color: backdrop),
             transition: transition,
             motion: .init(duration: duration),
             shape: .roundedRectangle(cornerRadius: 16),
-            inset: 0,
-            calloutSpacing: 16
+            highlightPadding: 0,
+            tipSpacing: 16
         )
     }
 }

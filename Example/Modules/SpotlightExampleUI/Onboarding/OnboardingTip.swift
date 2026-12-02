@@ -1,17 +1,17 @@
 import SwiftUI
 import SpotlightKit
 
-struct TourCallout: View {
-    let context: SpotlightCalloutContext
+struct OnboardingTip: View {
+    let context: SpotlightTipContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
-                ProgressView(value: Double(context.stepNumber), total: Double(context.count))
+                ProgressView(value: Double(context.stepNumber), total: Double(context.stepCount))
                     .progressViewStyle(.linear)
                     .tint(exampleAccent)
                     .accessibilityHidden(true)
-                Text(L10n.stepProgress(context.stepNumber, context.count))
+                Text(L10n.stepProgress(context.stepNumber, context.stepCount))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -25,7 +25,7 @@ struct TourCallout: View {
                 if context.isSkippable {
                     action(L10n.skip, fill: Color(.systemGray5), color: .primary, perform: context.skip)
                 }
-                action(context.isLast ? L10n.done : L10n.next, fill: exampleAccent.opacity(0.20),
+                action(context.isLastStep ? L10n.done : L10n.next, fill: exampleAccent.opacity(0.20),
                        color: Color(red: 0.35, green: 0.22, blue: 0.81),
                        perform: context.advance)
             }

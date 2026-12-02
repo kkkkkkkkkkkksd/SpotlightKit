@@ -25,8 +25,8 @@
 
 <table>
   <tr>
-    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Step 1 of 5 highlights the Lessons tab between Home and Settings, with the callout above it."></td>
-    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Step 5 of 5 highlights the Back to examples button in the navigation bar, with the callout below it."></td>
+    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Step 1 of 5 highlights the Lessons tab between Home and Settings, with the tip above it."></td>
+    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Step 5 of 5 highlights the Back to examples button in the navigation bar, with the tip below it."></td>
   </tr>
   <tr>
     <td align="center"><strong>Step 1 · Lessons tab</strong></td>
@@ -39,9 +39,9 @@ The SwiftUI example on iPhone 17e running iOS 26.5. Tapping Next opens the Lesso
 ## Why SpotlightKit?
 
 - **A small API:** own a controller with `@Spotlight`, mark views with `.spotlightTarget(...)`, and attach one `.spotlight(...)` host.
-- **Your content, your design:** define scenarios, messages, conditions, and custom SwiftUI callouts in your app.
+- **Your content, your design:** define scenarios, messages, conditions, and custom SwiftUI tips in your app.
 - **Predictable lifecycle:** explicit completion, skip, cancellation, and missing-target outcomes; navigation callbacks follow dismissal.
-- **Adaptive presentation:** measured callouts, scrollable long content, Dynamic Type, and Reduce Motion support for cutout/scroll animations.
+- **Adaptive presentation:** measured tips, scrollable long content, Dynamic Type, and Reduce Motion support for cutout/scroll animations.
 - **Typed targets:** use enums instead of scattered string IDs. Group several views or explain the same target more than once.
 - **Persistence included:** remember completed and skipped scenarios, isolate progress with a namespace, or opt into repeatable previews.
 - **UIKit bridges:** address a target in the host's actual window, including views inside separate hosting controllers.
@@ -102,7 +102,7 @@ import SpotlightKit
 struct WorkspaceView: View {
     enum Target: Hashable { case workspace, notes }
 
-    @Spotlight private var tour
+    @Spotlight private var onboarding
 
     private var introduction: SpotlightSequence {
         SpotlightSequence(id: "workspace.introduction.v1") {
@@ -114,7 +114,7 @@ struct WorkspaceView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Button("Show me around") { tour.start(introduction) }
+                Button("Show me around") { onboarding.start(introduction) }
 
                 Text("Your workspace")
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -128,7 +128,7 @@ struct WorkspaceView: View {
             }
             .padding()
         }
-        .spotlight(tour)
+        .spotlight(onboarding)
     }
 }
 ```
@@ -139,9 +139,9 @@ Steps run in declaration order. To explain the same element twice, use the same 
 
 ### Mark a SwiftUI target
 
-Use `.spotlightTarget(id)` on the view. The owner calls `tour.start(...)`, and `.spotlight(tour)` on a common ancestor receives the marked view’s bounds. This also works for the cards and toolbar button in the tabbed example.
+Use `.spotlightTarget(id)` on the view. The owner calls `onboarding.start(...)`, and `.spotlight(onboarding)` on a common ancestor receives the marked view’s bounds. This also works for the cards and toolbar button in the tabbed example.
 
-Use `.spotlightTarget(id, in: tour)` when the target lives in a separate SwiftUI tree in the same window, such as a UIKit cell with its own `UIHostingController`. Pass the same controller that presents the tour so the cell can register its bounds directly.
+Use `.spotlightTarget(id, in: onboarding)` when the target lives in a separate SwiftUI tree in the same window, such as a UIKit cell with its own `UIHostingController`. Pass the same controller that presents the tour so the cell can register its bounds directly.
 
 To highlight a native SwiftUI or UIKit tab button, pass its visible localized title directly to the step. The title must identify one visible button in the host window.
 
@@ -161,9 +161,9 @@ If Next should open the screen for the following step, pass `onAdvance: openLess
 Declare these properties inside your View or ViewModel:
 
 ```swift
-@Spotlight var tour                                      // Persistent progress
-@Spotlight(store: .ephemeral) var previewTour             // Replay freely
-@Spotlight(store: .userDefaults(namespace: "help")) var helpTour
+@Spotlight var onboarding                                      // Persistent progress
+@Spotlight(store: .ephemeral) var previewOnboarding             // Replay freely
+@Spotlight(store: .userDefaults(namespace: "help")) var helpOnboarding
 ```
 
 A namespace isolates completion, skips, and global opt-out. An application update does not reset a scenario with the same namespace and ID. To intentionally show revised guidance again, change the scenario ID, for example `workspace.introduction.v2`.
@@ -175,7 +175,7 @@ Text("Quick notes")
     .spotlightTarget(
         Target.notes,
         shape: .roundedRectangle(cornerRadius: 24),
-        inset: 6
+        highlightPadding: 6
     )
 ```
 
@@ -187,35 +187,35 @@ extension SpotlightStyleToken {
         .init(
             backdrop: .init(color: .black, opacity: 0.65),
             transition: .fade,
-            motion: .init(duration: 0.25, calloutDuration: 0.15),
-            callout: .init(buttonForeground: .indigo),
-            calloutSpacing: 16
+            motion: .init(duration: 0.25, tipDuration: 0.15),
+            tip: .init(buttonForeground: .indigo),
+            tipSpacing: 16
         )
     }
 }
 
 @Spotlight(style: .onboarding, store: .ephemeral)
-private var tour
+private var onboarding
 
 // The presentation host reads the owner's style.
 ContentView()
-    .spotlight(tour)
+    .spotlight(onboarding)
 ```
 
 `@Spotlight` also works with no arguments. `style`, `store`, and `behavior` are independent options. The default store is namespaced UserDefaults; `.ephemeral` is an explicit choice for repeatable previews.
 
-Choose `.move`, `.fade`, or `.scale` for the cutout. Motion configures callout, cutout, and automatic-scroll durations, plus a shared easing curve. UIKit owns the full-screen cross-dissolve timing; SpotlightKit does not replace it with a custom animator. Set `motion: .none` to disable animations; Reduce Motion is respected automatically.
+Choose `.move`, `.fade`, or `.scale` for the cutout. Motion configures tip, cutout, and automatic-scroll durations, plus a shared easing curve. UIKit owns the full-screen cross-dissolve timing; SpotlightKit does not replace it with a custom animator. Set `motion: .none` to disable animations; Reduce Motion is respected automatically.
 
-Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:)`. Step overrides take precedence over target settings, then owner defaults. Positive `inset` expands the cutout on each side. Change `tour.style` before starting a tour; an active tour keeps its original token until dismissal.
+Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:)`. Step overrides take precedence over target settings, then owner defaults. Positive `highlightPadding` expands the cutout on each side. Change `onboarding.style` before starting a tour; an active tour keeps its original token until dismissal.
 
-### Your own callout
+### Your own tip
 
-Use `stepNumber` and `count` for progress. Both Next and Done call `advance()`, which completes the tour on the last step.
+Use `stepNumber` and `stepCount` for progress. Both Next and Done call `advance()`, which completes the tour on the last step.
 
 ```swift
-.spotlight(tour, callout: { context in
+.spotlight(onboarding, tip: { context in
     VStack(alignment: .leading, spacing: 16) {
-        Text("Step \(context.stepNumber) of \(context.count)")
+        Text("Step \(context.stepNumber) of \(context.stepCount)")
             .font(.caption)
             .foregroundStyle(.secondary)
 
@@ -228,7 +228,7 @@ Use `stepNumber` and `count` for progress. Both Next and Done call `advance()`, 
                 Button("Skip", action: context.skip)
             }
             Spacer()
-            Button(context.isLast ? "Finish" : "Continue", action: context.advance)
+            Button(context.isLastStep ? "Finish" : "Continue", action: context.advance)
                 .buttonStyle(.borderedProminent)
         }
     }
@@ -237,7 +237,7 @@ Use `stepNumber` and `count` for progress. Both Next and Done call `advance()`, 
 })
 ```
 
-The library measures your callout and constrains it to the available area. Long content scrolls. A `chrome:callout:` overload supports separate full-screen controls, such as a skip button; reserve space for them with `calloutInsets`.
+The library measures your tip and constrains it to the available area. Long content scrolls. Use `overlay:` for controls that stay in the presentation’s safe area, such as a skip button in the top corner. Use `tipInsets` to reserve room for those controls.
 
 ## Beyond the basics
 
@@ -255,14 +255,14 @@ The [integration guide](Documentation/Guide.md) includes:
 - The cutout is **visual**. Touches do not pass through the modal overlay to the underlying control.
 - One controller belongs to one presentation host. Start when the app can present; competing sheets are not coordinated automatically.
 - Ordinary SwiftUI scrolling is supported. A custom or not-yet-created lazy target may need explicit preparation by the app.
-- A long callout can overlap the target when neither side has enough room. It remains scrollable inside the available safe area.
+- A long tip can overlap the target when neither side has enough room. It remains scrollable inside the available safe area.
 - Only registered views can be highlighted. Native bar helpers target whole public bars, not private item subviews.
 - Persistence is local. Multi-device synchronization and account routing belong to the app.
 - No arbitrary `Shape` renderer, interaction-driven step completion, or automatic navigation between screens is provided yet.
 
 ## Run the example and tests
 
-The example follows the app language (English or Russian). Edit UI text and step messages in the [example string catalog](Example/App/Localizable.xcstrings). The default library callout displays Skip, Next and Done in English.
+The example follows the app language (English or Russian). Edit UI text and step messages in the [example string catalog](Example/App/Localizable.xcstrings). The default library tip displays Skip, Next and Done in English.
 
 From the package root, with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) installed:
 
@@ -273,7 +273,7 @@ open Example/SpotlightExample.xcodeproj
 
 Edit the targets, messages and step order for both tours in [AppOnboarding.swift](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift).
 
-Choose **SwiftUI** or **UIKit** on launch to run the same five-step lesson tour with native navigation and tab bars. The three tabs are Home, Lessons, and Settings. Choose a transition, duration, and backdrop color in Settings, then start the tour from Home. The first step highlights the Lessons tab button. Next opens Lessons. The last step highlights the return button in the navigation bar. The custom callout shows progress across the entire tour. **Animation playground** opens the original two-target scroll demo. All examples use ephemeral storage.
+Choose **SwiftUI** or **UIKit** on launch to run the same five-step lesson tour with native navigation and tab bars. The three tabs are Home, Lessons, and Settings. Choose a transition, duration, and backdrop color in Settings, then start the tour from Home. The first step highlights the Lessons tab button. Next opens Lessons. The last step highlights the return button in the navigation bar. The custom tip shows progress across all five steps. **Animation playground** opens the original two-target scroll demo. All examples use ephemeral storage.
 
 Run `bash Example/test-navigation.sh` to exercise both lesson tours on installed iPhones from all three runtime groups (16.x, 17–25 and 26+). The command requires one simulator from each group and keeps screenshots as XCTest attachments. Use `bash Example/test-navigation.sh --all` to run the full test plan across the same three groups.
 

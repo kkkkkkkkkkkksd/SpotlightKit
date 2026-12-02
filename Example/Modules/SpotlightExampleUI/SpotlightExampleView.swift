@@ -79,7 +79,7 @@ public struct SpotlightExampleView: View {
                         .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("example.notes")
-                        .spotlightTarget(AppOnboarding.WorkspaceTarget.notes, shape: .roundedRectangle(cornerRadius: 16), inset: 0)
+                        .spotlightTarget(AppOnboarding.WorkspaceTarget.notes, shape: .roundedRectangle(cornerRadius: 16), highlightPadding: 0)
                     }
                     Text(result)
                         .font(.caption)
@@ -128,6 +128,6 @@ private extension SpotlightExampleView {
 
 private extension SpotlightStyleToken {
     static var onboarding: Self {
-        .init(callout: .init(buttonForeground: .indigo))
+        .init(tip: .init(buttonForeground: .indigo))
     }
 }

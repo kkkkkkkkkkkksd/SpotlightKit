@@ -3,19 +3,19 @@ import XCTest
 
 final class SpotlightStyleTokenTests: XCTestCase {
     func testPartialTokensKeepDefaultsAndDurationsCanOverrideOnePhase() {
-        let style = SpotlightStyleToken(transition: .fade, motion: .init(duration: 0.4, calloutDuration: 0.1))
+        let style = SpotlightStyleToken(transition: .fade, motion: .init(duration: 0.4, tipDuration: 0.1))
         XCTAssertEqual(style.backdrop, .init())
-        XCTAssertEqual(style.callout, .init())
+        XCTAssertEqual(style.tip, .init())
         XCTAssertEqual(style.motion.cutoutDuration, 0.4)
         XCTAssertEqual(style.motion.scrollDuration, 0.4)
-        XCTAssertEqual(style.motion.calloutDuration, 0.1)
+        XCTAssertEqual(style.motion.tipDuration, 0.1)
         XCTAssertEqual(style.motion.curve, .easeInOut)
     }
 
     func testInvalidDurationsAndOpacityAreBoundedAfterInitializationAndMutation() {
-        var motion = SpotlightStyleToken.Motion(duration: -.infinity, calloutDuration: -1)
+        var motion = SpotlightStyleToken.Motion(duration: -.infinity, tipDuration: -1)
         XCTAssertEqual(motion, .none)
-        motion.calloutDuration = .nan
+        motion.tipDuration = .nan
         motion.cutoutDuration = -0.5
         motion.scrollDuration = .infinity
         XCTAssertEqual(motion, .none)

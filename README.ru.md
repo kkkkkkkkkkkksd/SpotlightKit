@@ -102,7 +102,7 @@ import SpotlightKit
 struct WorkspaceView: View {
     enum Target: Hashable { case workspace, notes }
 
-    @Spotlight private var tour
+    @Spotlight private var onboarding
 
     private var introduction: SpotlightSequence {
         SpotlightSequence(id: "workspace.introduction.v1") {
@@ -114,7 +114,7 @@ struct WorkspaceView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Button("Show me around") { tour.start(introduction) }
+                Button("Show me around") { onboarding.start(introduction) }
 
                 Text("Your workspace")
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -128,20 +128,20 @@ struct WorkspaceView: View {
             }
             .padding()
         }
-        .spotlight(tour)
+        .spotlight(onboarding)
     }
 }
 ```
 
-Экрану достаточно одного контроллера и одного `.spotlight(tour)` на общем родительском представлении. Метод `start` возвращает `false`, если сценарий уже пройден или пропущен, показ отключён, сценарий некорректен или контроллер занят. Чтобы повторять сценарий при разработке, используйте `.ephemeral`.
+Экрану достаточно одного контроллера и одного `.spotlight(onboarding)` на общем родительском представлении. Метод `start` возвращает `false`, если сценарий уже пройден или пропущен, показ отключён, сценарий некорректен или контроллер занят. Чтобы повторять сценарий при разработке, используйте `.ephemeral`.
 
 Шаги показываются в порядке объявления. Чтобы дважды подсветить элемент, укажите один и тот же `target` в обоих шагах. Явный `id` шага пригодится, когда приложению нужно стабильное имя, например для аналитики.
 
 ### Как отметить элемент в SwiftUI
 
-На самой вью достаточно `.spotlightTarget(id)`. Владелец вызывает `tour.start(...)`, а модификатор `.spotlight(tour)` на общем родителе получает границы отмеченной вью. Так устроены и карточки, и кнопка навигации в примере с вкладками.
+На самой вью достаточно `.spotlightTarget(id)`. Владелец вызывает `onboarding.start(...)`, а модификатор `.spotlight(onboarding)` на общем родителе получает границы отмеченной вью. Так устроены и карточки, и кнопка навигации в примере с вкладками.
 
-Форма `.spotlightTarget(id, in: tour)` нужна для отдельного дерева SwiftUI в том же окне. Например, если UIKit-ячейка создаёт свой `UIHostingController`, у её содержимого и экрана показа нет общего SwiftUI-родителя. Передайте тот же контроллер, который показывает обзор, и ячейка зарегистрирует в нём свои границы напрямую.
+Форма `.spotlightTarget(id, in: onboarding)` нужна для отдельного дерева SwiftUI в том же окне. Например, если UIKit-ячейка создаёт свой `UIHostingController`, у её содержимого и экрана показа нет общего SwiftUI-родителя. Передайте тот же контроллер, который показывает обзор, и ячейка зарегистрирует в нём свои границы напрямую.
 
 Чтобы подсветить кнопку вкладки в нативном таббаре SwiftUI или UIKit, передайте её видимую локализованную подпись прямо в шаг. Подпись должна однозначно определять кнопку в окне.
 
@@ -161,9 +161,9 @@ SpotlightStep(
 Объявите контроллер в своей View или ViewModel. В первом случае ниже прогресс сохраняется между запусками, во втором сценарий можно повторять, а в третьем у раздела помощи отдельное хранилище прогресса.
 
 ```swift
-@Spotlight var tour                                      // Persistent progress
-@Spotlight(store: .ephemeral) var previewTour             // Replay freely
-@Spotlight(store: .userDefaults(namespace: "help")) var helpTour
+@Spotlight var onboarding                                      // Persistent progress
+@Spotlight(store: .ephemeral) var previewOnboarding             // Replay freely
+@Spotlight(store: .userDefaults(namespace: "help")) var helpOnboarding
 ```
 
 В пределах одного пространства имён хранятся завершённые и пропущенные сценарии, а также общий отказ от показа. Если пространство имён и ID сценария прежние, обновление приложения сохраняет прогресс. Для повторного показа изменённого сценария задайте новый ID, например `workspace.introduction.v2`.
@@ -175,7 +175,7 @@ Text("Quick notes")
     .spotlightTarget(
         Target.notes,
         shape: .roundedRectangle(cornerRadius: 24),
-        inset: 6
+        highlightPadding: 6
     )
 ```
 
@@ -187,35 +187,35 @@ extension SpotlightStyleToken {
         .init(
             backdrop: .init(color: .black, opacity: 0.65),
             transition: .fade,
-            motion: .init(duration: 0.25, calloutDuration: 0.15),
-            callout: .init(buttonForeground: .indigo),
-            calloutSpacing: 16
+            motion: .init(duration: 0.25, tipDuration: 0.15),
+            tip: .init(buttonForeground: .indigo),
+            tipSpacing: 16
         )
     }
 }
 
 @Spotlight(style: .onboarding, store: .ephemeral)
-private var tour
+private var onboarding
 
 // The presentation host reads the owner's style.
 ContentView()
-    .spotlight(tour)
+    .spotlight(onboarding)
 ```
 
 Можно объявить и просто `@Spotlight`. Параметры `style`, `store` и `behavior` независимы. По умолчанию прогресс сохраняется в UserDefaults с пространством имён. Для повторного показа в превью подходит `.ephemeral`.
 
 Для перехода между целями доступны три режима: `.move` перемещает вырез, `.fade` плавно скрывает и показывает его, а `.scale` сжимает и раскрывает. В `motion` задаются длительности анимаций подсказки, выреза и прокрутки, а также общая кривая. Время плавного появления всего оверлея определяет UIKit. Параметр `motion: .none` отключает анимации. Системная настройка «Уменьшение движения» учитывается автоматически.
 
-Доступны формы `.circle`, `.capsule` и `.roundedRectangle(cornerRadius:)`. Форма и отступ берутся сначала из настроек шага, затем из настроек цели, затем из общего стиля. Положительный `inset` расширяет вырез с каждой стороны. Задайте `tour.style` до запуска: активный сценарий сохраняет свой стиль до закрытия.
+Доступны формы `.circle`, `.capsule` и `.roundedRectangle(cornerRadius:)`. Форма и отступ берутся сначала из настроек шага, затем из настроек цели, затем из общего стиля. Положительный `highlightPadding` расширяет вырез с каждой стороны. Задайте `onboarding.style` до запуска: активный сценарий сохраняет свой стиль до закрытия.
 
 ### Своя подсказка
 
-Для прогресса используйте `stepNumber` и `count`. Обе кнопки, «Далее» и «Готово», вызывают `advance()`. На последнем шаге он завершает обзор.
+Для прогресса используйте `stepNumber` и `stepCount`. Обе кнопки, «Далее» и «Готово», вызывают `advance()`. На последнем шаге он завершает обзор.
 
 ```swift
-.spotlight(tour, callout: { context in
+.spotlight(onboarding, tip: { context in
     VStack(alignment: .leading, spacing: 16) {
-        Text("\(context.stepNumber) из \(context.count)")
+        Text("\(context.stepNumber) из \(context.stepCount)")
             .font(.caption)
             .foregroundStyle(.secondary)
 
@@ -228,7 +228,7 @@ ContentView()
                 Button("Skip", action: context.skip)
             }
             Spacer()
-            Button(context.isLast ? "Готово" : "Далее", action: context.advance)
+            Button(context.isLastStep ? "Готово" : "Далее", action: context.advance)
                 .buttonStyle(.borderedProminent)
         }
     }
@@ -237,7 +237,7 @@ ContentView()
 })
 ```
 
-SpotlightKit измеряет подсказку и размещает её в доступной области. Длинное содержимое можно прокручивать. Через перегрузку с `chrome:callout:` можно добавить отдельные элементы управления, например кнопку пропуска вверху экрана. Зарезервируйте для них место с помощью `calloutInsets`.
+SpotlightKit измеряет подсказку и размещает её в доступной области. Длинное содержимое можно прокручивать. Через перегрузку с `overlay:tip:` можно добавить отдельные элементы управления, например кнопку пропуска вверху экрана. Зарезервируйте для них место с помощью `tipInsets`.
 
 ## Подробное руководство
 

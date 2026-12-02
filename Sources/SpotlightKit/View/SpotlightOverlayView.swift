@@ -1,23 +1,23 @@
 import SwiftUI
 
 @MainActor
-struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
+struct SpotlightOverlayView<Tip: View, Overlay: View>: View {
     @ObservedObject var controller: SpotlightController
     let style: SpotlightStyleToken
-    let callout: (SpotlightCalloutContext) -> Callout
-    let chrome: (SpotlightCalloutContext) -> Chrome
+    let tip: (SpotlightTipContext) -> Tip
+    let overlayContent: (SpotlightTipContext) -> Overlay
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var calloutHeight: CGFloat = 1
+    @State private var tipHeight: CGFloat = 1
     @State private var displayedStep: DisplayedStep?
-    @State private var calloutOpacity = 0.0
+    @State private var tipOpacity = 0.0
     @State private var cutoutProgress = 1.0
     @State private var settledToken: UUID?
     @State private var measuredToken: UUID?
-    @State private var isCalloutInteractive = false
+    @State private var isTipInteractive = false
     @State private var animationPhase = 0.0
     @State private var phaseCompletion: (() -> Void)?
-    @AccessibilityFocusState private var isCalloutFocused: Bool
+    @AccessibilityFocusState private var isTipFocused: Bool
 
     var body: some View {
         GeometryReader { container in
@@ -41,11 +41,11 @@ struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
                             if controller.behavior.advancesOnBackgroundTap { context.advance() }
                         }
                         .accessibilityHidden(true)
-                    calloutLayer(context, token: displayedStep.token, cutout: cutout, safeRect: safeRect)
-                        .opacity(calloutOpacity)
-                        .allowsHitTesting(isCalloutInteractive)
-                        .accessibilityHidden(!isCalloutInteractive)
-                    chrome(context)
+                    tipLayer(context, token: displayedStep.token, cutout: cutout, safeRect: safeRect)
+                        .opacity(tipOpacity)
+                        .allowsHitTesting(isTipInteractive)
+                        .accessibilityHidden(!isTipInteractive)
+                    overlayContent(context)
                         .padding(safeAreaInsets)
                 } else {
                     style.backdrop.color.opacity(style.backdrop.opacity)
@@ -62,8 +62,8 @@ struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
             .onSpotlightValueChange(of: controller.stepToken) { token in
                 if controller.isTransitioningOut { hideCurrentStep(for: token) }
             }
-            .onSpotlightValueChange(of: isCalloutReady, initial: true) { ready in
-                if ready { showCalloutIfReady() }
+            .onSpotlightValueChange(of: isTipReady, initial: true) { ready in
+                if ready { showTipIfReady() }
             }
             .onSpotlightValueChange(of: readyStep, initial: true) { ready in
                 guard let ready else { return }
@@ -74,7 +74,7 @@ struct SpotlightOverlayView<Callout: View, Chrome: View>: View {
 }
 
 private extension SpotlightOverlayView {
-    struct CalloutMeasurement: Equatable {
+    struct TipMeasurement: Equatable {
         let token: UUID
         let height: CGFloat
     }
@@ -83,7 +83,7 @@ private extension SpotlightOverlayView {
         let token: UUID
         let step: SpotlightStep
         let index: Int
-        let count: Int
+        let stepCount: Int
         let isSkippable: Bool
         let target: SpotlightResolvedTarget
     }
@@ -92,18 +92,18 @@ private extension SpotlightOverlayView {
         guard !controller.isPreparingTarget, !controller.isTransitioningOut, let step = controller.currentStep,
               let target = controller.resolvedTarget else { return nil }
         return DisplayedStep(token: controller.stepToken, step: step, index: controller.currentIndex,
-                             count: controller.stepCount, isSkippable: controller.isSkippable, target: target)
+                             stepCount: controller.stepCount, isSkippable: controller.isSkippable, target: target)
     }
 
     var motion: SpotlightMotion { style.motion.respectingReduceMotion(reduceMotion) }
-    var calloutAnimation: Animation? { motion.curve.animation(duration: motion.calloutDuration) }
+    var tipAnimation: Animation? { motion.curve.animation(duration: motion.tipDuration) }
     var cutoutAnimation: Animation? { motion.curve.animation(duration: motion.cutoutDuration) }
 
-    var isCalloutReady: Bool {
+    var isTipReady: Bool {
         guard let displayedStep else { return false }
         return controller.isActive && controller.isPresentationReady && !controller.isTransitioningOut
             && controller.stepToken == displayedStep.token && settledToken == displayedStep.token
-            && measuredToken == displayedStep.token && calloutOpacity == 0
+            && measuredToken == displayedStep.token && tipOpacity == 0
     }
 
     func animate(_ animation: Animation?, _ changes: () -> Void, completion: @escaping () -> Void) {
@@ -126,10 +126,10 @@ private extension SpotlightOverlayView {
 
     func hideCurrentStep(for token: UUID) {
         settledToken = nil
-        isCalloutInteractive = false
-        isCalloutFocused = false
-        animate(calloutAnimation) {
-            calloutOpacity = 0
+        isTipInteractive = false
+        isTipFocused = false
+        animate(tipAnimation) {
+            tipOpacity = 0
         } completion: {
             guard controller.isActive, controller.stepToken == token else { return }
             if style.transition == .move {
@@ -150,15 +150,15 @@ private extension SpotlightOverlayView {
             withAnimation(nil) { displayedStep = ready }
             return
         }
-        let isFirst = displayedStep == nil
+        let isFirstStep = displayedStep == nil
         settledToken = nil
         measuredToken = nil
-        isCalloutInteractive = false
-        calloutOpacity = 0
-        if isFirst || style.transition != .move {
+        isTipInteractive = false
+        tipOpacity = 0
+        if isFirstStep || style.transition != .move {
             withAnimation(nil) { displayedStep = ready }
         }
-        animate(isFirst ? nil : cutoutAnimation) {
+        animate(isFirstStep ? nil : cutoutAnimation) {
             displayedStep = ready
             cutoutProgress = 1
         } completion: {
@@ -167,15 +167,15 @@ private extension SpotlightOverlayView {
         }
     }
 
-    func showCalloutIfReady() {
-        guard isCalloutReady, let displayedStep else { return }
+    func showTipIfReady() {
+        guard isTipReady, let displayedStep else { return }
         let token = displayedStep.token
-        animate(calloutAnimation) {
-            calloutOpacity = 1
+        animate(tipAnimation) {
+            tipOpacity = 1
         } completion: {
             guard controller.isActive, controller.stepToken == token, !controller.isTransitioningOut else { return }
-            isCalloutInteractive = true
-            isCalloutFocused = true
+            isTipInteractive = true
+            isTipFocused = true
             controller.reveal(token: token)
         }
     }
@@ -193,16 +193,16 @@ private extension SpotlightOverlayView {
         .compositingGroup()
     }
 
-    func calloutLayer(_ context: SpotlightCalloutContext, token: UUID, cutout: CGRect, safeRect: CGRect) -> some View {
-        let frame = SpotlightLayout.callout(cutout: cutout, safeRect: safeRect, height: calloutHeight, style: style)
+    func tipLayer(_ context: SpotlightTipContext, token: UUID, cutout: CGRect, safeRect: CGRect) -> some View {
+        let frame = SpotlightLayout.tip(cutout: cutout, safeRect: safeRect, height: tipHeight, style: style)
         return ScrollView {
-            callout(context)
+            tip(context)
                 .frame(maxWidth: .infinity)
                 .fixedSize(horizontal: false, vertical: true)
                 .background {
                     GeometryReader { measurement in
-                        Color.clear.onSpotlightValueChange(of: CalloutMeasurement(token: token, height: measurement.size.height), initial: true) { value in
-                            calloutHeight = value.height
+                        Color.clear.onSpotlightValueChange(of: TipMeasurement(token: token, height: measurement.size.height), initial: true) { value in
+                            tipHeight = value.height
                             measuredToken = value.token
                         }
                     }
@@ -212,18 +212,18 @@ private extension SpotlightOverlayView {
         .frame(width: frame.width, height: frame.height)
         .position(x: frame.midX, y: frame.midY)
         .accessibilityElement(children: .contain)
-        .accessibilityFocused($isCalloutFocused)
+        .accessibilityFocused($isTipFocused)
     }
 
-    func context(_ displayed: DisplayedStep, cutout: CGRect, size: CGSize) -> SpotlightCalloutContext {
-        SpotlightCalloutContext(
-            step: displayed.step, index: displayed.index, count: displayed.count,
+    func context(_ displayed: DisplayedStep, cutout: CGRect, size: CGSize) -> SpotlightTipContext {
+        SpotlightTipContext(
+            step: displayed.step, index: displayed.index, stepCount: displayed.stepCount,
             isSkippable: displayed.isSkippable, cutoutFrame: cutout, containerSize: size,
             advance: {
-                guard isCalloutInteractive, controller.stepToken == displayed.token, !controller.isPreparingTarget else { return }
+                guard isTipInteractive, controller.stepToken == displayed.token, !controller.isPreparingTarget else { return }
                 controller.advance()
             }, skip: controller.skip, finish: {
-                guard isCalloutInteractive, controller.stepToken == displayed.token, !controller.isPreparingTarget else { return }
+                guard isTipInteractive, controller.stepToken == displayed.token, !controller.isPreparingTarget else { return }
                 controller.finish()
             }
         )

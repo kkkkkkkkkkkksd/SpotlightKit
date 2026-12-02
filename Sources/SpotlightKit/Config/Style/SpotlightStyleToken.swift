@@ -5,38 +5,38 @@ public struct SpotlightStyleToken: Equatable, Sendable {
     public var backdrop: SpotlightBackdrop
     public var transition: SpotlightCutoutTransition
     public var motion: SpotlightMotion
-    /// Applies to DefaultSpotlightCallout. Custom callout views own their appearance.
-    public var callout: SpotlightCalloutStyle
+    /// Applies to DefaultSpotlightTip. Custom tip views own their appearance.
+    public var tip: SpotlightTipStyle
     public var shape: SpotlightHighlightShape
-    public var inset: CGFloat
-    public var calloutPlacement: SpotlightCalloutPlacement
-    public var calloutSpacing: CGFloat
-    public var calloutHorizontalMargin: CGFloat
-    /// Space reserved for application chrome inside the safe area.
-    public var calloutInsets: EdgeInsets
+    public var highlightPadding: CGFloat
+    public var tipPlacement: SpotlightTipPlacement
+    public var tipSpacing: CGFloat
+    public var tipHorizontalMargin: CGFloat
+    /// Space reserved for application overlay inside the safe area.
+    public var tipInsets: EdgeInsets
 
     public init(
         backdrop: SpotlightBackdrop = .init(),
         transition: SpotlightCutoutTransition = .move,
         motion: SpotlightMotion = .init(),
-        callout: SpotlightCalloutStyle = .init(),
+        tip: SpotlightTipStyle = .init(),
         shape: SpotlightHighlightShape = .capsule,
-        inset: CGFloat = 8,
-        calloutPlacement: SpotlightCalloutPlacement = .automatic,
-        calloutSpacing: CGFloat = 12,
-        calloutHorizontalMargin: CGFloat = 16,
-        calloutInsets: EdgeInsets = .init()
+        highlightPadding: CGFloat = 8,
+        tipPlacement: SpotlightTipPlacement = .automatic,
+        tipSpacing: CGFloat = 12,
+        tipHorizontalMargin: CGFloat = 16,
+        tipInsets: EdgeInsets = .init()
     ) {
         self.backdrop = backdrop
         self.transition = transition
         self.motion = motion
-        self.callout = callout
+        self.tip = tip
         self.shape = shape
-        self.inset = inset
-        self.calloutPlacement = calloutPlacement
-        self.calloutSpacing = calloutSpacing
-        self.calloutHorizontalMargin = calloutHorizontalMargin
-        self.calloutInsets = calloutInsets
+        self.highlightPadding = highlightPadding
+        self.tipPlacement = tipPlacement
+        self.tipSpacing = tipSpacing
+        self.tipHorizontalMargin = tipHorizontalMargin
+        self.tipInsets = tipInsets
     }
 
     public static var `default`: Self { .init() }
@@ -45,7 +45,7 @@ public struct SpotlightStyleToken: Equatable, Sendable {
 // Retain the qualified spellings used by existing clients.
 public extension SpotlightStyleToken {
     typealias Motion = SpotlightMotion
-    typealias Callout = SpotlightCalloutStyle
+    typealias Tip = SpotlightTipStyle
     typealias Backdrop = SpotlightBackdrop
     typealias CutoutTransition = SpotlightCutoutTransition
 }

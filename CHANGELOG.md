@@ -4,6 +4,9 @@ Changes are recorded by release tag.
 
 ## Unreleased
 
+- Rename the custom hint API from `Callout` to `Tip`. Use `.spotlight(_:overlay:tip:)`, `SpotlightTipContext` and the `tip…` style parameters.
+- Rename cutout expansion from `inset` to `highlightPadding`. Read progress with `stepNumber`, `stepCount`, `isFirstStep` and `isLastStep`.
+
 - Support iOS 16.0 in the library and example. SwiftUI owners use Combine observation across all supported systems.
 
 - Rename the public step events `revealed` and `left` to `opened` and `leaving`. Their payloads and delivery timing are unchanged.

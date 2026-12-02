@@ -1,14 +1,14 @@
 import CoreGraphics
 
 /// Presentation data and controller actions for application-owned content.
-public struct SpotlightCalloutContext {
+public struct SpotlightTipContext {
     public let step: SpotlightStep
     public let index: Int
-    public let count: Int
+    public let stepCount: Int
     /// The displayed step number, starting at one.
     public var stepNumber: Int { index + 1 }
-    public var isFirst: Bool { index == 0 }
-    public var isLast: Bool { stepNumber == count }
+    public var isFirstStep: Bool { index == 0 }
+    public var isLastStep: Bool { stepNumber == stepCount }
     public let isSkippable: Bool
     /// Coordinates local to the overlay.
     public let cutoutFrame: CGRect

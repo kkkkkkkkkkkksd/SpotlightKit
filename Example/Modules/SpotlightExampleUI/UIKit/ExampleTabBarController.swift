@@ -1,16 +1,16 @@
 import UIKit
 
 final class ExampleTabBarController: UITabBarController, UITabBarControllerDelegate {
-    private let session: TourSession
+    private let viewModel: OnboardingViewModel
     private let close: () -> Void
     private let home: HomeViewController
     private let lessons: LessonViewController
 
-    init(session: TourSession, close: @escaping () -> Void) {
-        self.session = session
+    init(viewModel: OnboardingViewModel, close: @escaping () -> Void) {
+        self.viewModel = viewModel
         self.close = close
-        home = HomeViewController(startTour: session.start)
-        lessons = LessonViewController(tour: session.tour)
+        home = HomeViewController(startTour: viewModel.start)
+        lessons = LessonViewController(onboarding: viewModel.onboarding)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -35,11 +35,11 @@ final class ExampleTabBarController: UITabBarController, UITabBarControllerDeleg
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
         guard let tab = ExampleTab(rawValue: selectedIndex) else { return }
-        session.tab = tab
+        viewModel.tab = tab
     }
 
     private func setupTabs() {
-        let settings = SettingsViewController(settings: session.settings)
+        let settings = SettingsViewController(style: viewModel.style)
         let returnAction = UIAction(title: L10n.backToExamples) { [close] _ in close() }
         home.navigationItem.rightBarButtonItem = UIBarButtonItem(primaryAction: returnAction)
         lessons.setupReturnButton(action: returnAction)

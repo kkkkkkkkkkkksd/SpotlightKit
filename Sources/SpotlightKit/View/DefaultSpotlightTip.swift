@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// A ready-to-use callout configured by the owner's style token.
-/// For arbitrary content, supply your own view to `.spotlight(_:callout:)`.
-public struct DefaultSpotlightCallout: View {
+/// A ready-to-use tip configured by the owner's style token.
+/// For arbitrary content, supply your own view to `.spotlight(_:tip:)`.
+public struct DefaultSpotlightTip: View {
 
-    private let context: SpotlightCalloutContext
-    private let style: SpotlightCalloutStyle
+    private let context: SpotlightTipContext
+    private let style: SpotlightTipStyle
 
     public init(
-        _ context: SpotlightCalloutContext,
-        style: SpotlightCalloutStyle = .init()
+        _ context: SpotlightTipContext,
+        style: SpotlightTipStyle = .init()
     ) {
         self.context = context
         self.style = style
@@ -23,7 +23,7 @@ public struct DefaultSpotlightCallout: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                if context.isSkippable, !context.isLast {
+                if context.isSkippable, !context.isLastStep {
                     Button(action: context.skip) {
                         Text(verbatim: "Skip")
                             .foregroundColor(style.buttonForeground.opacity(0.6))
@@ -32,7 +32,7 @@ public struct DefaultSpotlightCallout: View {
                 }
                 Spacer()
                 Button(action: context.advance) {
-                    Text(verbatim: context.isLast ? "Done" : "Next")
+                    Text(verbatim: context.isLastStep ? "Done" : "Next")
                         .font(style.primaryActionFont)
                         .foregroundColor(style.buttonForeground)
                 }

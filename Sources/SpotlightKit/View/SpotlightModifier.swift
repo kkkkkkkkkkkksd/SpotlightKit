@@ -1,12 +1,12 @@
 import SwiftUI
 
 @MainActor
-struct SpotlightModifier<Callout: View, Chrome: View>: ViewModifier {
+struct SpotlightModifier<Tip: View, Overlay: View>: ViewModifier {
     @ObservedObject var controller: SpotlightController
     private var style: SpotlightStyleToken { controller.presentationStyle }
     private var motion: SpotlightMotion { style.motion.respectingReduceMotion(reduceMotion) }
-    let chrome: (SpotlightCalloutContext) -> Chrome
-    let callout: (SpotlightCalloutContext) -> Callout
+    let overlayContent: (SpotlightTipContext) -> Overlay
+    let tip: (SpotlightTipContext) -> Tip
 
     @State private var window: UIWindow?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,7 +35,7 @@ struct SpotlightModifier<Callout: View, Chrome: View>: ViewModifier {
                         onPresented: controller.presentationDidFinishAppearing,
                         onDismiss: controller.presentationDidDismiss
                     ) {
-                        SpotlightOverlayView(controller: controller, style: style, callout: callout, chrome: chrome)
+                        SpotlightOverlayView(controller: controller, style: style, tip: tip, overlayContent: overlayContent)
                             .environment(\.dynamicTypeSize, dynamicTypeSize)
                             .environment(\.layoutDirection, layoutDirection)
                             .environment(\.locale, locale)
@@ -104,17 +104,17 @@ private extension SpotlightModifier {
         }
         let frame: CGRect
         let shape: SpotlightHighlightShape
-        let inset: CGFloat
+        let highlightPadding: CGFloat
         if !anchors.isEmpty || !bridged.isEmpty {
             frame = swiftUIFrame.union(bridgedFrame).intersection(hostFrame)
             shape = step.shape ?? anchors.first?.shape ?? bridged.first?.shape ?? style.shape
-            inset = step.inset ?? anchors.first?.inset ?? bridged.first?.inset ?? style.inset
+            highlightPadding = step.highlightPadding ?? anchors.first?.highlightPadding ?? bridged.first?.highlightPadding ?? style.highlightPadding
         } else if let window, let external, let externalFrame = external.frameProvider(window) {
             frame = externalFrame.intersection(window.bounds)
             shape = step.shape ?? external.shape ?? style.shape
-            inset = step.inset ?? external.inset ?? style.inset
+            highlightPadding = step.highlightPadding ?? external.highlightPadding ?? style.highlightPadding
         } else { return nil }
-        return SpotlightLayout.target(rect: frame, shape: shape, inset: inset)
+        return SpotlightLayout.target(rect: frame, shape: shape, highlightPadding: highlightPadding)
     }
 }
 

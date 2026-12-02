@@ -2,7 +2,7 @@ import UIKit
 
 struct SpotlightExternalTarget {
     let shape: SpotlightHighlightShape?
-    let inset: CGFloat?
+    let highlightPadding: CGFloat?
     /// Coordinates of the supplied window, never a process-global window.
     let frameProvider: (UIWindow) -> CGRect?
 }

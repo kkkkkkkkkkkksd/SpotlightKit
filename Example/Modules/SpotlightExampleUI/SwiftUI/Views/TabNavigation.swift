@@ -14,7 +14,7 @@ struct TabNavigation<Content: View>: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         let button = Button(L10n.backToExamples, action: close)
                         if tab == .lesson {
-                            button.spotlightTarget(AppOnboarding.LessonTarget.returnToExamples, shape: .capsule, inset: 3)
+                            button.spotlightTarget(AppOnboarding.LessonTarget.returnToExamples, shape: .capsule, highlightPadding: 3)
                         } else {
                             button
                         }

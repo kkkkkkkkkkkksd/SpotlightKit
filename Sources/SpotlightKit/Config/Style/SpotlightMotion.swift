@@ -4,10 +4,10 @@ import Foundation
 public struct SpotlightMotion: Equatable, Sendable {
     public typealias Curve = SpotlightAnimationCurve
 
-    private var storedCalloutDuration: TimeInterval = 0
-    public var calloutDuration: TimeInterval {
-        get { storedCalloutDuration }
-        set { storedCalloutDuration = newValue.validPhaseDuration }
+    private var storedTipDuration: TimeInterval = 0
+    public var tipDuration: TimeInterval {
+        get { storedTipDuration }
+        set { storedTipDuration = newValue.validPhaseDuration }
     }
 
     private var storedCutoutDuration: TimeInterval = 0
@@ -28,20 +28,20 @@ public struct SpotlightMotion: Equatable, Sendable {
     /// Zero, negative and non-finite durations disable the phase's animation.
     public init(
         duration: TimeInterval = 0.25,
-        calloutDuration: TimeInterval? = nil,
+        tipDuration: TimeInterval? = nil,
         cutoutDuration: TimeInterval? = nil,
         scrollDuration: TimeInterval? = nil,
         curve: SpotlightAnimationCurve = .easeInOut
     ) {
         self.curve = curve
-        self.calloutDuration = calloutDuration ?? duration
+        self.tipDuration = tipDuration ?? duration
         self.cutoutDuration = cutoutDuration ?? duration
         self.scrollDuration = scrollDuration ?? duration
     }
 
     public static var none: Self { .init(duration: 0) }
 
-    var isAnimated: Bool { calloutDuration > 0 || cutoutDuration > 0 || scrollDuration > 0 }
+    var isAnimated: Bool { tipDuration > 0 || cutoutDuration > 0 || scrollDuration > 0 }
 
     func respectingReduceMotion(_ reduceMotion: Bool) -> Self {
         reduceMotion ? .none : self

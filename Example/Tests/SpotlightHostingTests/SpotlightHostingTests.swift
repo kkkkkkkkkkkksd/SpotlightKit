@@ -85,30 +85,30 @@ final class SpotlightHostingTests: XCTestCase {
         XCTAssertTrue(controller.start(scenario))
     }
 
-    func testChromeUsesPresentationSafeAreaWithoutSourceWindow() async throws {
-        let measured = expectation(description: "Chrome laid out in presentation safe area")
+    func testOverlayUsesPresentationSafeAreaWithoutSourceWindow() async throws {
+        let measured = expectation(description: "Overlay laid out in presentation safe area")
         let controller = SpotlightController(store: .ephemeral)
         controller.start(SpotlightSequence(id: "safe-area") {
             SpotlightStep(target: Target.first)
         })
         controller.updateTarget(
-            SpotlightLayout.target(rect: CGRect(x: 40, y: 200, width: 100, height: 40), shape: .capsule, inset: 0),
+            SpotlightLayout.target(rect: CGRect(x: 40, y: 200, width: 100, height: 40), shape: .capsule, highlightPadding: 0),
             token: controller.stepToken
         )
         controller.targetPreparationDidComplete(token: controller.stepToken)
-        var chromeFrame: CGRect?
+        var overlayFrame: CGRect?
         let window = makeWindow()
         let host = UIHostingController(rootView:
-            SpotlightOverlayView(controller: controller, style: .default, callout: { _ in
+            SpotlightOverlayView(controller: controller, style: .default, tip: { _ in
                 Text("Explanation")
-            }, chrome: { _ in
+            }, overlayContent: { _ in
                 VStack {
                     Color.red.frame(height: 44)
                         .background {
                             GeometryReader { geometry in
                                 Color.clear.onSpotlightValueChange(of: geometry.frame(in: .global), initial: true) { frame in
-                                    guard frame.width > 0, chromeFrame == nil else { return }
-                                    chromeFrame = frame
+                                    guard frame.width > 0, overlayFrame == nil else { return }
+                                    overlayFrame = frame
                                     measured.fulfill()
                                 }
                             }
@@ -123,7 +123,7 @@ final class SpotlightHostingTests: XCTestCase {
         defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
         await fulfillment(of: [measured], timeout: 8)
         XCTAssertGreaterThan(host.view.safeAreaInsets.top, 0)
-        XCTAssertEqual(try XCTUnwrap(chromeFrame).minY, host.view.safeAreaInsets.top, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(overlayFrame).minY, host.view.safeAreaInsets.top, accuracy: 1)
     }
 
     func testWrapperPreservesControllerAndObservationUntilViewIdentityChanges() async throws {
@@ -192,7 +192,7 @@ final class SpotlightHostingTests: XCTestCase {
         window.makeKeyAndVisible()
         defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
         controller.start(SpotlightSequence(id: "independent-hosts") {
-            SpotlightStep(target: "island", message: "Two cells in one group", inset: 0)
+            SpotlightStep(target: "island", message: "Two cells in one group", highlightPadding: 0)
         }, onEvent: { event in
             if case .opened = event { revealed.fulfill() }
         })
@@ -249,8 +249,8 @@ final class SpotlightHostingTests: XCTestCase {
 
     func testEveryTransitionCompletesWithoutAnimation() async throws {
         for transition in SpotlightStyleToken.CutoutTransition.allCases {
-            let first = expectation(description: "First callout: \(transition)")
-            let second = expectation(description: "Second callout: \(transition)")
+            let first = expectation(description: "First tip: \(transition)")
+            let second = expectation(description: "Second tip: \(transition)")
             let finished = expectation(description: "Dismissed: \(transition)")
             let controller = SpotlightController(style: .init(transition: transition, motion: .none), store: .ephemeral)
             let window = makeWindow()
@@ -285,14 +285,14 @@ final class SpotlightHostingTests: XCTestCase {
         }
     }
 
-    func testOwnerTokenColorsReachBackdropAndDefaultCallout() async throws {
-        let revealed = expectation(description: "Styled callout ready")
+    func testOwnerTokenColorsReachBackdropAndDefaultTip() async throws {
+        let revealed = expectation(description: "Styled tip ready")
         let style = SpotlightStyleToken(
             backdrop: .init(color: Color(red: 1, green: 0, blue: 0), opacity: 1),
             motion: .none,
-            callout: .init(background: Color(red: 0, green: 1, blue: 0), shadow: .init(color: .clear)),
-            inset: 0,
-            calloutPlacement: .below
+            tip: .init(background: Color(red: 0, green: 1, blue: 0), shadow: .init(color: .clear)),
+            highlightPadding: 0,
+            tipPlacement: .below
         )
         let controller = SpotlightController(style: style, store: .ephemeral)
         let window = makeWindow()
@@ -319,13 +319,13 @@ final class SpotlightHostingTests: XCTestCase {
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
         let backdrop = try pixel(in: image, at: CGPoint(x: 4, y: window.bounds.midY))
-        let callout = try pixel(in: image, at: CGPoint(x: window.bounds.midX, y: target.maxY + 16))
+        let tip = try pixel(in: image, at: CGPoint(x: window.bounds.midX, y: target.maxY + 16))
         XCTAssertGreaterThan(backdrop[0], 240)
         XCTAssertLessThan(backdrop[1], 15)
         XCTAssertLessThan(backdrop[2], 15)
-        XCTAssertLessThan(callout[0], 15)
-        XCTAssertGreaterThan(callout[1], 240)
-        XCTAssertLessThan(callout[2], 15)
+        XCTAssertLessThan(tip[0], 15)
+        XCTAssertGreaterThan(tip[1], 240)
+        XCTAssertLessThan(tip[2], 15)
         let attachment = XCTAttachment(image: image)
         attachment.name = "Owner token colors"
         attachment.lifetime = .keepAlways
@@ -362,7 +362,7 @@ final class SpotlightHostingTests: XCTestCase {
             if case .opened = event { revealed.fulfill() }
         })
         XCTAssertFalse(controller.isPresented)
-        controller.setExternalTarget(Target.native, inset: 0) { suppliedWindow in
+        controller.setExternalTarget(Target.native, highlightPadding: 0) { suppliedWindow in
             XCTAssertTrue(suppliedWindow === window)
             return SpotlightUIKit.frame(of: native, in: suppliedWindow)
         }
@@ -424,7 +424,7 @@ final class SpotlightHostingTests: XCTestCase {
 
     func testLargeTextRendererProducesInspectableAttachment() async throws {
         let revealed = expectation(description: "Large text visible")
-        let environmentRead = expectation(description: "Callout receives host text size")
+        let environmentRead = expectation(description: "Tip receives host text size")
         let controller = SpotlightController(store: .ephemeral)
         let window = makeWindow()
         let host = UIHostingController(rootView:
@@ -436,7 +436,7 @@ final class SpotlightHostingTests: XCTestCase {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.white)
             .spotlight(controller) { context in
-                DefaultSpotlightCallout(context)
+                DefaultSpotlightTip(context)
                     .background(TextSizeProbe { size in
                         XCTAssertEqual(size, .accessibility3)
                         environmentRead.fulfill()

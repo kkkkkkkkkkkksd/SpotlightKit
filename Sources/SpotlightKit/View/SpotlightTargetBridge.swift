@@ -6,7 +6,7 @@ struct SpotlightTargetBridge: UIViewRepresentable {
     let target: AnyHashable
     let controller: SpotlightController
     let shape: SpotlightHighlightShape?
-    let inset: CGFloat?
+    let highlightPadding: CGFloat?
     let prepare: (() -> Void)?
 
     func makeUIView(context: Context) -> SpotlightTargetProbe { SpotlightTargetProbe() }
@@ -19,7 +19,7 @@ struct SpotlightTargetBridge: UIViewRepresentable {
         view.controller = controller
         view.target = target
         view.shape = shape
-        view.inset = inset
+        view.highlightPadding = highlightPadding
         view.prepare = prepare
         view.publishAfterLayout()
     }
@@ -38,7 +38,7 @@ final class SpotlightTargetProbe: UIView {
     weak var controller: SpotlightController?
     var target: AnyHashable = ""
     var shape: SpotlightHighlightShape?
-    var inset: CGFloat?
+    var highlightPadding: CGFloat?
     var prepare: (() -> Void)?
     var pendingUpdate: Task<Void, Never>?
 
@@ -61,7 +61,7 @@ final class SpotlightTargetProbe: UIView {
                 return
             }
             controller.registerBridgedTarget(SpotlightBridgedTarget(
-                view: self, target: target, shape: shape, inset: inset,
+                view: self, target: target, shape: shape, highlightPadding: highlightPadding,
                 windowID: ObjectIdentifier(window), frame: convert(bounds, to: window)
             ), id: registrationID)
         }
@@ -72,12 +72,12 @@ struct SpotlightBridgedTarget {
     weak var view: SpotlightTargetProbe?
     let target: AnyHashable
     let shape: SpotlightHighlightShape?
-    let inset: CGFloat?
+    let highlightPadding: CGFloat?
     let windowID: ObjectIdentifier
     let frame: CGRect
 
     func hasSameGeometry(as other: Self) -> Bool {
-        target == other.target && shape == other.shape && inset == other.inset
+        target == other.target && shape == other.shape && highlightPadding == other.highlightPadding
             && windowID == other.windowID && frame == other.frame
     }
 }

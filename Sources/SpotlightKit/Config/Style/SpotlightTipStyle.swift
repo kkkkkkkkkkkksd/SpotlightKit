@@ -1,6 +1,6 @@
 import SwiftUI
 
-public struct SpotlightCalloutStyle: Equatable, Sendable {
+public struct SpotlightTipStyle: Equatable, Sendable {
     public typealias Shadow = SpotlightShadow
 
     public var background: Color

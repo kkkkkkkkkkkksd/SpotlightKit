@@ -8,7 +8,7 @@ public struct SpotlightStep: Identifiable, Equatable {
     public let target: AnyHashable
     public let message: String?
     public let shape: SpotlightHighlightShape?
-    public let inset: CGFloat?
+    public let highlightPadding: CGFloat?
 
     private let advanceAction: AdvanceAction?
     var onAdvance: (@MainActor () -> Void)? { advanceAction?.perform }
@@ -19,7 +19,7 @@ public struct SpotlightStep: Identifiable, Equatable {
         target: Target,
         message: String? = nil,
         shape: SpotlightHighlightShape? = nil,
-        inset: CGFloat? = nil,
+        highlightPadding: CGFloat? = nil,
         onAdvance: (@MainActor () -> Void)? = nil
     ) {
         hasExplicitID = id != nil
@@ -27,7 +27,7 @@ public struct SpotlightStep: Identifiable, Equatable {
         self.target = AnyHashable(target)
         self.message = message
         self.shape = shape
-        self.inset = inset
+        self.highlightPadding = highlightPadding
         advanceAction = onAdvance.map(AdvanceAction.init)
     }
 }

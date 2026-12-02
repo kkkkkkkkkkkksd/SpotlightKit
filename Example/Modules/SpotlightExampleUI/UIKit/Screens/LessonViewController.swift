@@ -2,11 +2,11 @@ import UIKit
 import SpotlightKit
 
 final class LessonViewController: UIViewController {
-    private let tour: SpotlightController
+    private let onboarding: SpotlightController
     let resultLabel = UILabel()
 
-    init(tour: SpotlightController) {
-        self.tour = tour
+    init(onboarding: SpotlightController) {
+        self.onboarding = onboarding
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -42,7 +42,7 @@ final class LessonViewController: UIViewController {
     }
 
     private func register(_ view: UIView, for target: AppOnboarding.LessonTarget, shape: SpotlightHighlightShape? = nil) {
-        tour.setExternalTarget(target, shape: shape) { [weak view] window in
+        onboarding.setExternalTarget(target, shape: shape) { [weak view] window in
             view.flatMap { SpotlightUIKit.frame(of: $0, in: window) }
         }
     }

@@ -9,12 +9,12 @@ public struct ExampleLauncher: View {
     public var body: some View {
         switch flow {
         case .swiftUI:
-            TourScreen { session in
-                SwiftUIExampleView(session: session) { flow = nil }
+            OnboardingContainer { viewModel in
+                SwiftUIExampleView(viewModel: viewModel) { flow = nil }
             }
         case .uiKit:
-            TourScreen { session in
-                UIKitExampleView(session: session) { flow = nil }
+            OnboardingContainer { viewModel in
+                UIKitExampleView(viewModel: viewModel) { flow = nil }
                     .ignoresSafeArea()
             }
         case .playground:

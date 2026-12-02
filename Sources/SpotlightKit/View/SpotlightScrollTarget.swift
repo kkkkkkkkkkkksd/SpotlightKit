@@ -71,7 +71,7 @@ private extension UIScrollView {
 struct SpotlightTargetModifier: ViewModifier {
     let target: AnyHashable
     let shape: SpotlightHighlightShape?
-    let inset: CGFloat?
+    let highlightPadding: CGFloat?
     let prepare: (() -> Void)?
     @State private var scrollTarget = SpotlightScrollTarget()
 
@@ -79,7 +79,7 @@ struct SpotlightTargetModifier: ViewModifier {
         content
             .background(ScrollProbe(target: scrollTarget).allowsHitTesting(false))
             .anchorPreference(key: SpotlightPreferenceKey.self, value: .bounds) {
-                [target: [SpotlightAnchor(anchor: $0, shape: shape, inset: inset,
+                [target: [SpotlightAnchor(anchor: $0, shape: shape, highlightPadding: highlightPadding,
                                           prepare: prepare, scrollTarget: scrollTarget)]]
             }
             .id(SpotlightScrollID(id: target))

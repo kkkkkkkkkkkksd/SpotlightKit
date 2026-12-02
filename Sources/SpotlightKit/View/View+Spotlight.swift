@@ -8,11 +8,11 @@ public extension View {
         _ target: Target,
         in controller: SpotlightController,
         shape: SpotlightHighlightShape? = nil,
-        inset: CGFloat? = nil,
+        highlightPadding: CGFloat? = nil,
         prepare: (() -> Void)? = nil
     ) -> some View {
         background(SpotlightTargetBridge(
-            target: AnyHashable(target), controller: controller, shape: shape, inset: inset, prepare: prepare
+            target: AnyHashable(target), controller: controller, shape: shape, highlightPadding: highlightPadding, prepare: prepare
         ).allowsHitTesting(false))
     }
 
@@ -22,31 +22,32 @@ public extension View {
     func spotlightTarget<Target: Hashable>(
         _ target: Target,
         shape: SpotlightHighlightShape? = nil,
-        inset: CGFloat? = nil,
+        highlightPadding: CGFloat? = nil,
         prepare: (() -> Void)? = nil
     ) -> some View {
-        modifier(SpotlightTargetModifier(target: AnyHashable(target), shape: shape, inset: inset, prepare: prepare))
+        modifier(SpotlightTargetModifier(target: AnyHashable(target), shape: shape, highlightPadding: highlightPadding, prepare: prepare))
     }
 
     @MainActor
-    func spotlight<Callout: View>(
+    func spotlight<Tip: View>(
         _ controller: SpotlightController,
-        @ViewBuilder callout: @escaping (SpotlightCalloutContext) -> Callout
+        @ViewBuilder tip: @escaping (SpotlightTipContext) -> Tip
     ) -> some View {
-        spotlight(controller, chrome: { _ in EmptyView() }, callout: callout)
+        spotlight(controller, overlay: { _ in EmptyView() }, tip: tip)
     }
 
+    /// Places additional controls in the presentation safe area and the tip beside the highlighted target.
     @MainActor
-    func spotlight<Callout: View, Chrome: View>(
+    func spotlight<Tip: View, Overlay: View>(
         _ controller: SpotlightController,
-        @ViewBuilder chrome: @escaping (SpotlightCalloutContext) -> Chrome,
-        @ViewBuilder callout: @escaping (SpotlightCalloutContext) -> Callout
+        @ViewBuilder overlay: @escaping (SpotlightTipContext) -> Overlay,
+        @ViewBuilder tip: @escaping (SpotlightTipContext) -> Tip
     ) -> some View {
-        modifier(SpotlightModifier(controller: controller, chrome: chrome, callout: callout))
+        modifier(SpotlightModifier(controller: controller, overlayContent: overlay, tip: tip))
     }
 
     @MainActor
     func spotlight(_ controller: SpotlightController) -> some View {
-        spotlight(controller) { DefaultSpotlightCallout($0, style: controller.presentationStyle.callout) }
+        spotlight(controller) { DefaultSpotlightTip($0, style: controller.presentationStyle.tip) }
     }
 }

@@ -83,11 +83,11 @@ public final class SpotlightController: ObservableObject {
     public func setExternalTarget<Target: Hashable>(
         _ id: Target,
         shape: SpotlightHighlightShape? = nil,
-        inset: CGFloat? = nil,
+        highlightPadding: CGFloat? = nil,
         frameProvider: @escaping (UIWindow) -> CGRect?
     ) {
         externalTargets[AnyHashable(id)] = SpotlightExternalTarget(
-            shape: shape, inset: inset, frameProvider: frameProvider
+            shape: shape, highlightPadding: highlightPadding, frameProvider: frameProvider
         )
     }
 
@@ -98,7 +98,7 @@ public final class SpotlightController: ObservableObject {
     func externalTarget(for id: AnyHashable) -> SpotlightExternalTarget? {
         if let registered = externalTargets[id] { return registered }
         guard let tab = id.base as? SpotlightTabItem else { return nil }
-        return SpotlightExternalTarget(shape: nil, inset: nil, frameProvider: tab.frame(in:))
+        return SpotlightExternalTarget(shape: nil, highlightPadding: nil, frameProvider: tab.frame(in:))
     }
 
     func registerBridgedTarget(_ target: SpotlightBridgedTarget, id: UUID) {
