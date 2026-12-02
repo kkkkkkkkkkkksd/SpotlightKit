@@ -59,13 +59,13 @@ The current test runs use Xcode 26.6 with iOS 16.1, 17.5 and 26.5 simulators. Th
 
 ## Installation
 
-During development, install from the `main` branch or a local checkout.
+Install SpotlightKit 0.0.1 through Xcode or Swift Package Manager.
 
 ### Xcode
 
 1. Choose **File → Add Package Dependencies…**.
 2. Enter `https://github.com/kkkkkkkkkkkksd/SpotlightKit.git`.
-3. Select **Branch** and enter `main`. Once a release tag is published, you can select its version instead.
+3. Select **Exact Version** and enter `0.0.1`.
 4. Add the **SpotlightKit** product to every target that imports it.
 
 ### Package.swift
@@ -75,7 +75,7 @@ During development, install from the `main` branch or a local checkout.
 dependencies: [
     .package(
         url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git",
-        branch: "main"
+        exact: "0.0.1"
     )
 ],
 targets: [
@@ -298,7 +298,7 @@ See the [commit message rules](Documentation/COMMITS.md) when contributing a cha
 
 Package versions are **semantic Git tags**, such as `0.0.1`. They are separate from scenario IDs such as `workspace.introduction.v1`: upgrading the library does not implicitly replay your tours.
 
-See [Releasing SpotlightKit](Documentation/Releasing.md) for repository layout, tag commands, version rules, and the release checklist. [CHANGELOG.md](CHANGELOG.md) tracks unreleased changes.
+See [Releasing SpotlightKit](Documentation/Releasing.md) for repository layout, tag commands, version rules, and the release checklist. [CHANGELOG.md](CHANGELOG.md) lists changes by version.
 
 ## License
 
