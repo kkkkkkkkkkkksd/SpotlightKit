@@ -25,16 +25,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="Documentation/Images/workspace.png" width="270" alt="Подсвечена карточка рабочего пространства. Под ней расположена подсказка."></td>
-    <td align="center"><img src="Documentation/Images/notes.png" width="270" alt="После прокрутки справа подсвечена кнопка быстрой заметки размером 100 × 100. Подсказка расположена над ней."></td>
+    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Подсвечена вкладка «Уроки» между «Главной» и «Настройками». Над ней видна подсказка «1 из 5»."></td>
+    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="В панели навигации подсвечена кнопка «К примерам». Под ней видна подсказка «5 из 5»."></td>
   </tr>
   <tr>
-    <td align="center"><strong>Первый шаг</strong><br>Подсказка объясняет назначение карточки.</td>
-    <td align="center"><strong>Переход к следующему шагу</strong><br>Экран прокручивается к заметке, и подсказка меняет положение.</td>
+    <td align="center"><strong>Шаг 1 · Вкладка «Уроки»</strong></td>
+    <td align="center"><strong>Шаг 5 · Кнопка «К примерам»</strong></td>
   </tr>
 </table>
 
-Снимки сделаны в симуляторе iOS. [Демонстрационное приложение](Example/Modules/SpotlightExampleUI/SpotlightExampleView.swift) работает без аккаунта, сетевого сервиса и ресурсов другого проекта.
+SwiftUI-пример на iPhone 17e с iOS 26.5. По кнопке «Далее» открывается вкладка «Уроки». [Код сценария](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
 
 ## Что умеет SpotlightKit
 
@@ -290,7 +290,7 @@ xcodebuild test -project Example/SpotlightExample.xcodeproj \
 
 В Xcode выберите `SpotlightExample` и нажмите ⌘U, чтобы запустить все три набора из `Example/Tests`. Юнит-тесты проверяют пакет напрямую, интеграционные тесты размещают представления в окне приложения, а UI-тесты нажимают кнопки в демонстрационном сценарии. Для запуска одного набора из командной строки добавьте, например, `-only-testing:SpotlightHostingTests`.
 
-В параметре `-destination` укажите установленный симулятор. Тесты проверяют переходы, отмену, изоляцию прогресса, владение контроллером во View и ViewModel, работу с разными hosting-контроллерами, закрытие оверлея и кнопки Next и Skip. Снимки экрана служат для диагностики.
+В параметре `-destination` укажите установленный симулятор. Тесты проверяют переходы, отмену, изоляцию прогресса, владение контроллером во View и ViewModel, работу с разными hosting-контроллерами, закрытие оверлея и кнопки Next и Skip. Снепшот-тесты сравнивают первый и последний шаги SwiftUI со своими эталонами для iPhone 15 Pro (iOS 17.5) и iPhone 17e (iOS 26.5). [Запуск и обновление эталонов (EN)](AI/testing/TESTING.md#swiftui-snapshots)
 
 ## Версии и релизы
 

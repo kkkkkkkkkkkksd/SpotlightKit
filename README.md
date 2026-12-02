@@ -25,16 +25,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="Documentation/Images/workspace.png" width="270" alt="A rounded spotlight highlighting the workspace card, with a contextual explanation below it"></td>
-    <td align="center"><img src="Documentation/Images/notes.png" width="270" alt="After advancing, the scroll view reveals a 100 by 100 Quick note target on the right and the callout appears above it"></td>
+    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Step 1 of 5 highlights the Lessons tab between Home and Settings, with the callout above it."></td>
+    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Step 5 of 5 highlights the Back to examples button in the navigation bar, with the callout below it."></td>
   </tr>
   <tr>
-    <td align="center"><strong>Explain the next step</strong><br>Highlight a real view and attach your content.</td>
-    <td align="center"><strong>Follow the context</strong><br>Scroll to the next target and adapt the callout.</td>
+    <td align="center"><strong>Step 1 · Lessons tab</strong></td>
+    <td align="center"><strong>Step 5 · Back to examples</strong></td>
   </tr>
 </table>
 
-Actual iOS simulator captures from the self-contained [example app](Example/Modules/SpotlightExampleUI/SpotlightExampleView.swift). No account, network service, or host-app assets are required.
+The SwiftUI example on iPhone 17e running iOS 26.5. Tapping Next opens the Lessons tab. [Tour source](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
 
 ## Why SpotlightKit?
 
@@ -290,7 +290,7 @@ xcodebuild test -project Example/SpotlightExample.xcodeproj \
 
 In Xcode, select the `SpotlightExample` scheme and press ⌘U to run all suites. Under `Example/Tests`, unit tests exercise the package directly, hosting tests mount its views in an app window, and UI tests drive the demo as a user would. To run one suite from the command line, add a filter such as `-only-testing:SpotlightHostingTests`.
 
-Replace the destination with an installed simulator. Tests cover step transitions, cancellation, namespace isolation, View/ViewModel ownership, hosting boundaries, presentation dismissal, and Next/Skip interactions. Screenshots are diagnostic captures, not pixel-reference assertions.
+Replace the destination with an installed simulator. Tests cover step transitions, cancellation, namespace isolation, View/ViewModel ownership, hosting boundaries, presentation dismissal, and Next/Skip interactions. Snapshot tests compare the first and last SwiftUI steps against separate references for iPhone 15 Pro (iOS 17.5) and iPhone 17e (iOS 26.5). [Running and updating snapshots](AI/testing/TESTING.md#swiftui-snapshots)
 
 ## Versioning and releases
 

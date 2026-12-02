@@ -3,6 +3,9 @@ options:
   deploymentTarget:
     iOS: '17.0'
 packages:
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    exactVersion: 1.19.7
   SpotlightKit:
     path: ..
 settings:
@@ -55,11 +58,17 @@ targets:
   SpotlightUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [Tests/SpotlightUITests]
+    sources:
+    - path: Tests/SpotlightUITests
+      excludes: ["__Snapshots__"]
     dependencies:
+    - package: SnapshotTesting
+      product: SnapshotTesting
     - target: SpotlightExample
     settings:
       base:
+        # SnapshotTesting imports Testing. The UI bundle itself uses XCTest.
+        OTHER_SWIFT_FLAGS: ''
         PRODUCT_BUNDLE_IDENTIFIER: com.example.SpotlightKit.uitests
 schemes:
   SpotlightExample:
