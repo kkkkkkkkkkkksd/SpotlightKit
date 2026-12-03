@@ -38,7 +38,7 @@ final class SpotlightOwnershipTests: XCTestCase {
         XCTAssertTrue(controller === first.spotlight)
     }
 
-    func testSystemDismissalCallbackCanStartANewTourWithItsOwnStyleSnapshot() {
+    func testSystemDismissalCallbackCanStartNewOnboardingWithItsOwnStyleSnapshot() {
         let controller = SpotlightController(store: .ephemeral)
         let nextStyle = SpotlightStyleToken(transition: .fade)
         controller.start(sequence("first"), onFinish: { _ in

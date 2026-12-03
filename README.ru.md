@@ -4,7 +4,7 @@
 
 <h1 align="center">SpotlightKit</h1>
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong></p>
-<p align="center"><strong>Контекстные подсказки для SwiftUI</strong><br>Покажите пользователю, где нажать и что сделать дальше. Приложение задаёт шаги и текст, а SpotlightKit подсвечивает элементы и размещает подсказки.</p>
+<p align="center"><strong>Контекстные подсказки для SwiftUI и UIKit</strong><br>Покажите пользователю, где нажать и что сделать дальше. Приложение задаёт шаги и текст, а SpotlightKit подсвечивает элементы и размещает подсказки.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-16%2B-111827" alt="iOS 16 и новее">
@@ -25,16 +25,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Подсвечена вкладка «Уроки» между «Главной» и «Настройками». Над ней видна подсказка «1 из 5»."></td>
-    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="В панели навигации подсвечена кнопка «К примерам». Под ней видна подсказка «5 из 5»."></td>
+    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Шаг 1 · Кнопка «К примерам»"></td>
+    <td align="center"><img src="Documentation/Images/settings-tab.png" width="270" alt="Шаг 4 · Вкладка «Настройки»"></td>
   </tr>
   <tr>
-    <td align="center"><strong>Шаг 1 · Вкладка «Уроки»</strong></td>
-    <td align="center"><strong>Шаг 5 · Кнопка «К примерам»</strong></td>
+    <td align="center"><strong>Шаг 1 · Кнопка «К примерам»</strong></td>
+    <td align="center"><strong>Шаг 4 · Вкладка «Настройки»</strong></td>
   </tr>
 </table>
 
-SwiftUI-пример на iPhone 17e с iOS 26.5. По кнопке «Далее» открывается вкладка «Уроки». [Код сценария](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
+SwiftUI-пример на iPhone 17e с iOS 26.5. По кнопке «Готово» открываются Настройки. [Код сценария](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
 
 ## Что умеет SpotlightKit
 
@@ -143,16 +143,37 @@ struct WorkspaceView: View {
 
 Форма `.spotlightTarget(id, in: onboarding)` нужна для отдельного дерева SwiftUI в том же окне. Например, если UIKit-ячейка создаёт свой `UIHostingController`, у её содержимого и экрана показа нет общего SwiftUI-родителя. Передайте тот же контроллер, который показывает обзор, и ячейка зарегистрирует в нём свои границы напрямую.
 
+### Как отметить элемент в UIKit
+
+В ветке `main` после версии `0.0.1` показ можно подключить к `UIViewController`. В примере контроллер Главной устанавливает его в `viewDidLoad()` после `super.viewDidLoad()`.
+
+```swift
+spotlight(viewModel.onboarding, tip: { OnboardingTip(context: $0) })
+```
+
+Карточка внутри Главной находит контроллер автоматически. Кнопку «К примерам» размещает `UINavigationBar`, поэтому для неё укажите `in: viewModel.onboarding`.
+
+```swift
+content.addPanel((L10n.workspace, "square.grid.2x2"))
+    .spotlightTarget(AppOnboarding.HomeTarget.workspace)
+
+let button = UIButton(type: .system, primaryAction: action)
+    .spotlightTarget(AppOnboarding.HomeTarget.returnToExamples, in: viewModel.onboarding, shape: .capsule)
+navigationItem.rightBarButtonItem = UIBarButtonItem(customView: button)
+```
+
 Чтобы подсветить кнопку вкладки в нативном таббаре SwiftUI или UIKit, передайте её видимую локализованную подпись прямо в шаг. Подпись должна однозначно определять кнопку в окне.
 
 ```swift
 SpotlightStep(
-    target: SpotlightTabItem(titled: ExampleTab.lesson.title),
-    message: "Здесь собраны уроки."
+    target: SpotlightTabItem(titled: ExampleTab.settings.title),
+    message: "Здесь можно настроить анимацию."
 )
 ```
 
-Чтобы «Далее» открыло экран следующего шага, укажите у текущего шага `onAdvance: openLessons`. Обработчик выполнится только при переходе к следующему шагу.
+Чтобы «Далее» открыло экран следующего шага, укажите у текущего шага `onAdvance: openNextScreen`. Обработчик выполнится только при переходе к следующему шагу.
+
+В ветке `main` после `0.0.1` в событии `.leaving` вызов `advance()` даёт `.advanced` на любом шаге, в том числе по кнопке «Готово». Явный `finish()` даёт `.finishRequested`. В обоих случаях успешное завершение всего обзора приходит в `onFinish` как `.completed`.
 
 ## Настройка
 
@@ -256,7 +277,7 @@ SpotlightKit измеряет подсказку и размещает её в �
 - Один контроллер управляет показом на одном экране. Если приложение уже показывает другую модальную панель, выберите подходящий момент для старта.
 - Обычная прокрутка SwiftUI поддерживается автоматически. Для нестандартной прокрутки или ещё не созданного элемента ленивого списка может понадобиться подготовка со стороны приложения.
 - Если места мало с обеих сторон, длинная подсказка может перекрывать цель. Текст остаётся доступен через прокрутку в безопасной области экрана.
-- Подсвечивать можно зарегистрированные представления. Для системных панелей UIKit предусмотрена подсветка панели целиком. Отдельный элемент требует ссылки на его представление.
+- Для подсветки отдельной вкладки укажите её уникальную видимую подпись через `SpotlightTabItem(titled:)`. Для кнопки навигации отметьте её представление через `spotlightTarget`.
 - Прогресс хранится локально. Синхронизацией между устройствами и выбором аккаунта управляет приложение.
 - Произвольные фигуры `Shape`, переход к следующему шагу по нажатию на подсвеченный элемент и автоматическая навигация между экранами пока не поддерживаются.
 
@@ -271,9 +292,9 @@ xcodegen generate -s Example/project.yml
 open Example/SpotlightExample.xcodeproj
 ```
 
-Цели, тексты и порядок шагов обоих сценариев задаются в [AppOnboarding.swift](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift).
+У Главной один [сценарий из четырёх шагов](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift). Подключение и разметку элементов можно сравнить в двух реализациях. [SwiftUI · HomeView](Example/Modules/SpotlightExampleUI/SwiftUI/Screens/HomeView.swift) · [UIKit · HomeViewController](Example/Modules/SpotlightExampleUI/UIKit/Screens/HomeViewController.swift)
 
-На стартовом экране выберите **SwiftUI** или **UIKit**. Оба варианта показывают один обзор из пяти шагов с нативными панелями навигации и тремя вкладками: **Главная**, **Уроки**, **Настройки**. Выберите переход, длительность и цвет затемнения в «Настройках», затем нажмите «Начать обзор» на главной. Первый шаг подсветит вкладку «Уроки», последний — кнопку «К примерам» в панели навигации. По кнопке «Далее» откроются «Уроки». Карточка показывает прогресс всего обзора. **Песочница анимаций** открывает прежний пример с прокруткой между двумя целями. Все сценарии можно запускать повторно.
+Выберите **SwiftUI** или **UIKit** и нажмите «Начать обзор» на Главной. Четыре шага подсвечивают кнопку «К примерам», рабочее пространство, быструю заметку внизу списка и вкладку «Настройки». SpotlightKit сам прокручивает список до заметки. «Готово» открывает Настройки, а «Пропустить» оставляет на Главной.
 
 Команда `bash Example/test-navigation.sh` проверяет оба варианта на установленных симуляторах iPhone трёх групп версий iOS (16.x, 17–25 и 26+). Для запуска нужен симулятор из каждой группы. Снимки каждого шага сохраняются во вложениях XCTest. Команда `bash Example/test-navigation.sh --all` запускает полный тест-план на тех же трёх группах.
 

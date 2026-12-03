@@ -4,7 +4,7 @@
 
 <h1 align="center">SpotlightKit</h1>
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a></p>
-<p align="center"><strong>A little guidance. A confident next step.</strong><br>Contextual onboarding for SwiftUI, with app-owned content and a small integration surface.</p>
+<p align="center"><strong>A little guidance. A confident next step.</strong><br>Contextual onboarding for SwiftUI and UIKit, with app-owned content and a small integration surface.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-16%2B-111827" alt="iOS 16 or newer">
@@ -25,16 +25,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="Documentation/Images/lessons-tab.png" width="270" alt="Step 1 of 5 highlights the Lessons tab between Home and Settings, with the tip above it."></td>
-    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Step 5 of 5 highlights the Back to examples button in the navigation bar, with the tip below it."></td>
+    <td align="center"><img src="Documentation/Images/back-to-examples.png" width="270" alt="Step 1 · Back to examples"></td>
+    <td align="center"><img src="Documentation/Images/settings-tab.png" width="270" alt="Step 4 · Settings tab"></td>
   </tr>
   <tr>
-    <td align="center"><strong>Step 1 · Lessons tab</strong></td>
-    <td align="center"><strong>Step 5 · Back to examples</strong></td>
+    <td align="center"><strong>Step 1 · Back to examples</strong></td>
+    <td align="center"><strong>Step 4 · Settings tab</strong></td>
   </tr>
 </table>
 
-The SwiftUI example on iPhone 17e running iOS 26.5. Tapping Next opens the Lessons tab. [Tour source](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
+The SwiftUI example on iPhone 17e running iOS 26.5. Finishing the fourth step opens Settings. [Tour source](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift)
 
 ## Why SpotlightKit?
 
@@ -143,16 +143,37 @@ Use `.spotlightTarget(id)` on the view. The owner calls `onboarding.start(...)`,
 
 Use `.spotlightTarget(id, in: onboarding)` when the target lives in a separate SwiftUI tree in the same window, such as a UIKit cell with its own `UIHostingController`. Pass the same controller that presents the tour so the cell can register its bounds directly.
 
+### Mark a UIKit target
+
+On `main` after version `0.0.1`, a `UIViewController` can host onboarding. The Home controller installs it in `viewDidLoad()` after `super.viewDidLoad()`.
+
+```swift
+spotlight(viewModel.onboarding, tip: { OnboardingTip(context: $0) })
+```
+
+A card inside Home finds its host automatically. The navigation bar owns the Back to examples button, so pass `in: viewModel.onboarding` for that button.
+
+```swift
+content.addPanel((L10n.workspace, "square.grid.2x2"))
+    .spotlightTarget(AppOnboarding.HomeTarget.workspace)
+
+let button = UIButton(type: .system, primaryAction: action)
+    .spotlightTarget(AppOnboarding.HomeTarget.returnToExamples, in: viewModel.onboarding, shape: .capsule)
+navigationItem.rightBarButtonItem = UIBarButtonItem(customView: button)
+```
+
 To highlight a native SwiftUI or UIKit tab button, pass its visible localized title directly to the step. The title must identify one visible button in the host window.
 
 ```swift
 SpotlightStep(
-    target: SpotlightTabItem(titled: ExampleTab.lesson.title),
-    message: "Find your lessons here."
+    target: SpotlightTabItem(titled: ExampleTab.settings.title),
+    message: "Adjust the animation here."
 )
 ```
 
-If Next should open the screen for the following step, pass `onAdvance: openLessons` to the current step. This action runs only when advancing to another step.
+If Next should open the screen for the following step, pass `onAdvance: openNextScreen` to the current step. This action runs only when advancing to another step.
+
+On `main` after `0.0.1`, the `.leaving` event for `advance()` reports `.advanced` on every step, including Done. An explicit `finish()` reports `.finishRequested`. Both finishing paths deliver `.completed` to `onFinish`.
 
 ## Make it yours
 
@@ -256,7 +277,7 @@ The [integration guide](Documentation/Guide.md) includes:
 - One controller belongs to one presentation host. Start when the app can present; competing sheets are not coordinated automatically.
 - Ordinary SwiftUI scrolling is supported. A custom or not-yet-created lazy target may need explicit preparation by the app.
 - A long tip can overlap the target when neither side has enough room. It remains scrollable inside the available safe area.
-- Only registered views can be highlighted. Native bar helpers target whole public bars, not private item subviews.
+- Identify a single native tab by its unique visible title with `SpotlightTabItem(titled:)`. For a navigation button, mark its view with `spotlightTarget`.
 - Persistence is local. Multi-device synchronization and account routing belong to the app.
 - No arbitrary `Shape` renderer, interaction-driven step completion, or automatic navigation between screens is provided yet.
 
@@ -271,11 +292,11 @@ xcodegen generate -s Example/project.yml
 open Example/SpotlightExample.xcodeproj
 ```
 
-Edit the targets, messages and step order for both tours in [AppOnboarding.swift](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift).
+Both Home implementations use the [same four-step sequence](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift). Compare the host and target registrations in the two screens. [SwiftUI · HomeView](Example/Modules/SpotlightExampleUI/SwiftUI/Screens/HomeView.swift) · [UIKit · HomeViewController](Example/Modules/SpotlightExampleUI/UIKit/Screens/HomeViewController.swift)
 
-Choose **SwiftUI** or **UIKit** on launch to run the same five-step lesson tour with native navigation and tab bars. The three tabs are Home, Lessons, and Settings. Choose a transition, duration, and backdrop color in Settings, then start the tour from Home. The first step highlights the Lessons tab button. Next opens Lessons. The last step highlights the return button in the navigation bar. The custom tip shows progress across all five steps. **Animation playground** opens the original two-target scroll demo. All examples use ephemeral storage.
+Choose **SwiftUI** or **UIKit** and start the tour on Home. The four tips highlight the navigation button, your workspace, a quick note below the fold and the Settings tab. SpotlightKit scrolls to the note. Done opens Settings, where you can adjust the appearance. Skip keeps you on Home.
 
-Run `bash Example/test-navigation.sh` to exercise both lesson tours on installed iPhones from all three runtime groups (16.x, 17–25 and 26+). The command requires one simulator from each group and keeps screenshots as XCTest attachments. Use `bash Example/test-navigation.sh --all` to run the full test plan across the same three groups.
+Run `bash Example/test-navigation.sh` to exercise both Home implementations on installed iPhones from all three runtime groups (16.x, 17–25 and 26+). The command requires one simulator from each group and keeps screenshots as XCTest attachments. Use `bash Example/test-navigation.sh --all` to run the full test plan across the same three groups.
 
 ```sh
 # Pure controller, ownership, persistence, and layout tests

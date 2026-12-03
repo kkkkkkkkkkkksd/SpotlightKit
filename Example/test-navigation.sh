@@ -26,7 +26,7 @@ while IFS= read -r device; do
     destinations+=(-destination "platform=iOS Simulator,id=$device")
 done <<< "$devices"
 case "${1:-}" in
-    "") set -- -only-testing:SpotlightUITests/LessonFlowTests ;;
+    "") set -- -only-testing:SpotlightUITests/HomeFlowTests ;;
     --all) shift ;;
     *) echo "Usage: $0 [--all]" >&2; exit 2 ;;
 esac

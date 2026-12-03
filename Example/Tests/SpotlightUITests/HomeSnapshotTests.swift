@@ -1,18 +1,18 @@
 import XCTest
 
 @MainActor
-final class LessonSnapshotTests: ScreenSnapshotTestCase {
-    func testLessonsTab() throws {
-        let image = try captureTour(at: 1)
-        verify(image, named: "lessons-tab", suite: "SwiftUI")
+final class HomeSnapshotTests: ScreenSnapshotTestCase {
+    func testSettingsTab() throws {
+        let image = try captureOnboarding(at: 4)
+        verify(image, named: "settings-tab", suite: "SwiftUI")
     }
 
     func testBackToExamplesButton() throws {
-        let image = try captureTour(at: 5)
+        let image = try captureOnboarding(at: 1)
         verify(image, named: "back-to-examples", suite: "SwiftUI")
     }
 
-    private func captureTour(at number: Int) throws -> UIImage {
+    private func captureOnboarding(at number: Int) throws -> UIImage {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments += [
@@ -24,7 +24,7 @@ final class LessonSnapshotTests: ScreenSnapshotTestCase {
         app.buttons["Начать обзор"].tap()
         for step in 1...number {
             // The overlay exposes the step to accessibility once its reveal animation finishes.
-            XCTAssertTrue(app.staticTexts["\(step) из 5"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.staticTexts["\(step) из 4"].waitForExistence(timeout: 15))
             if step < number { app.buttons["Далее"].tap() }
         }
 

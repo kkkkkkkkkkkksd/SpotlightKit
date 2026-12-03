@@ -1,23 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "animationDuration": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Animation duration"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Длительность анимации"
-          }
-        }
-      }
-    },
     "appTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -154,57 +137,6 @@
         }
       }
     },
-    "fadeHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The cutout fades out, then fades in at the next target."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вырез плавно исчезает и появляется у следующего элемента."
-          }
-        }
-      }
-    },
-    "filtersHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filter topics by grade and subject."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Темы можно отфильтровать по классу и предмету."
-          }
-        }
-      }
-    },
-    "grade": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grade"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Класс"
-          }
-        }
-      }
-    },
     "home": {
       "extractionState": "manual",
       "localizations": {
@@ -218,23 +150,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Главная"
-          }
-        }
-      }
-    },
-    "homePrompt": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What will we learn today?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что изучим сегодня?"
           }
         }
       }
@@ -256,23 +171,6 @@
         }
       }
     },
-    "ideaSubtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Make room for something new."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найдите место для новой идеи."
-          }
-        }
-      }
-    },
     "interrupted": {
       "extractionState": "manual",
       "localizations": {
@@ -290,57 +188,6 @@
         }
       }
     },
-    "lessonTabHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find short video lessons and practice exercises here."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Здесь собраны короткие видеоуроки с заданиями для практики."
-          }
-        }
-      }
-    },
-    "lessonTour": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesson tour"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обзор уроков"
-          }
-        }
-      }
-    },
-    "lessons": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lessons"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уроки"
-          }
-        }
-      }
-    },
     "move": {
       "extractionState": "manual",
       "localizations": {
@@ -354,23 +201,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Движение"
-          }
-        }
-      }
-    },
-    "moveHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The cutout stays visible and moves to the next target."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вырез остаётся видимым и перемещается к следующему элементу."
           }
         }
       }
@@ -409,74 +239,6 @@
         }
       }
     },
-    "numberTopic": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Getting ready to learn numbers"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подготовка к изучению чисел"
-          }
-        }
-      }
-    },
-    "playground": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Animation playground"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песочница анимаций"
-          }
-        }
-      }
-    },
-    "playgroundIntro": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore a simple workspace with contextual tips."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Изучите рабочее пространство с помощью подсказок."
-          }
-        }
-      }
-    },
-    "playgroundTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A little guidance.\nA confident next step."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Небольшая подсказка.\nУверенный шаг вперёд."
-          }
-        }
-      }
-    },
     "quickNote": {
       "extractionState": "manual",
       "localizations": {
@@ -490,23 +252,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Быстрая заметка"
-          }
-        }
-      }
-    },
-    "ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Готово к запуску"
           }
         }
       }
@@ -545,40 +290,6 @@
         }
       }
     },
-    "savedHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save lessons you want to revisit."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохраняйте уроки, к которым хотите вернуться."
-          }
-        }
-      }
-    },
-    "savedLessons": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved lessons"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохранённые уроки"
-          }
-        }
-      }
-    },
     "scale": {
       "extractionState": "manual",
       "localizations": {
@@ -596,40 +307,6 @@
         }
       }
     },
-    "scaleHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The cutout closes, then opens around the next target."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вырез сжимается и раскрывается вокруг следующего элемента."
-          }
-        }
-      }
-    },
-    "secondsUnit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "s"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "с"
-          }
-        }
-      }
-    },
     "settings": {
       "extractionState": "manual",
       "localizations": {
@@ -643,6 +320,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Настройки"
+          }
+        }
+      }
+    },
+    "settingsHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the animation and backdrop color here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь можно изменить анимацию и цвет подсветки."
           }
         }
       }
@@ -681,7 +375,7 @@
         }
       }
     },
-    "startTour": {
+    "startOnboarding": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -694,23 +388,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Начать обзор"
-          }
-        }
-      }
-    },
-    "stepDuration": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step animation duration"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Длительность анимации шага"
           }
         }
       }
@@ -732,23 +409,6 @@
         }
       }
     },
-    "subject": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Subject"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Предмет"
-          }
-        }
-      }
-    },
     "swiftUI": {
       "extractionState": "manual",
       "localizations": {
@@ -762,40 +422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SwiftUI"
-          }
-        }
-      }
-    },
-    "topicHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open a topic to see its lessons."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Откройте тему, чтобы увидеть список уроков."
-          }
-        }
-      }
-    },
-    "topics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Topics"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Темы"
           }
         }
       }
@@ -881,23 +507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Все идеи в одном месте. Начните с рабочего пространства."
-          }
-        }
-      }
-    },
-    "workspaceSubtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep your ideas together."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Соберите идеи в одном месте."
           }
         }
       }

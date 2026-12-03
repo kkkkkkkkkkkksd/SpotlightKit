@@ -20,7 +20,7 @@ public final class SpotlightController: ObservableObject {
     private var awaitsDismissal = false
     private var pendingCompletion: (() -> Void)?
     private var onEvent: ((SpotlightEvent) -> Void)?
-    private var onFinish: ((SpotlightExitReason) -> Void)?
+    private var onFinish: ((SpotlightFinishReason) -> Void)?
     private let store: SpotlightStore
     private var activeStyle: SpotlightStyleToken?
     @Published private var externalTargets: [AnyHashable: SpotlightExternalTarget] = [:]
@@ -52,7 +52,7 @@ public final class SpotlightController: ObservableObject {
     public func start(
         _ sequence: SpotlightSequence,
         onEvent: ((SpotlightEvent) -> Void)? = nil,
-        onFinish: ((SpotlightExitReason) -> Void)? = nil
+        onFinish: ((SpotlightFinishReason) -> Void)? = nil
     ) -> Bool {
         guard !isActive, !awaitsDismissal, !sequence.steps.isEmpty,
               Set(sequence.steps.map(\.id)).count == sequence.steps.count,
@@ -72,7 +72,7 @@ public final class SpotlightController: ObservableObject {
         moveForward(reason: .advanced)
     }
 
-    public func finish() { end(.completed) }
+    public func finish() { end(.finishRequested) }
     public func cancel() { end(.cancelled) }
 
     public func skip() {
@@ -113,7 +113,8 @@ public final class SpotlightController: ObservableObject {
 
     func bridgedTargets(for id: AnyHashable, in window: UIWindow?) -> [SpotlightBridgedTarget] {
         guard let window else { return [] }
-        return bridgedTargets.values.filter { $0.target == id && $0.view?.window === window }
+        return bridgedTargets.values
+            .filter { $0.target == id && $0.view?.window === window }
             .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
     }
 
@@ -176,10 +177,10 @@ public final class SpotlightController: ObservableObject {
         isTransitioningOut = presentationVisible
     }
 
-    private func moveForward(reason: SpotlightExitReason) {
+    private func moveForward(reason: SpotlightStepExitReason) {
         guard let sequence, let step = currentStep else { return }
         guard currentIndex + 1 < sequence.steps.count else {
-            end(reason == .targetUnavailable ? .targetUnavailable : .completed)
+            end(reason)
             return
         }
         let handler = onEvent
@@ -193,8 +194,9 @@ public final class SpotlightController: ObservableObject {
         }
     }
 
-    private func end(_ reason: SpotlightExitReason) {
+    private func end(_ stepExit: SpotlightStepExitReason) {
         guard let sequence, let step = currentStep else { return }
+        let reason = stepExit.sequenceOutcome
         let eventHandler = onEvent
         let finishHandler = onFinish
         switch reason {
@@ -202,7 +204,7 @@ public final class SpotlightController: ObservableObject {
         case .skipped:
             store.markSkipped(sequence.id)
             if behavior.skipScope == .allSequences { store.disable() }
-        case .advanced, .cancelled, .targetUnavailable: break
+        case .cancelled, .targetUnavailable: break
         }
         currentStep = nil
         resolvedTarget = nil
@@ -218,7 +220,7 @@ public final class SpotlightController: ObservableObject {
         awaitsDismissal = presentationVisible
         if !awaitsDismissal { activeStyle = nil }
         if awaitsDismissal { pendingCompletion = { finishHandler?(reason) } }
-        eventHandler?(.leaving(step, reason))
+        eventHandler?(.leaving(step, stepExit))
         if !awaitsDismissal { finishHandler?(reason) }
     }
 }

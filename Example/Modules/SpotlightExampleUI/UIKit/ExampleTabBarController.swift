@@ -1,16 +1,10 @@
 import UIKit
 
-final class ExampleTabBarController: UITabBarController, UITabBarControllerDelegate {
-    private let viewModel: OnboardingViewModel
+final class ExampleTabBarController: UITabBarController {
+    private let style = OnboardingStyle()
     private let close: () -> Void
-    private let home: HomeViewController
-    private let lessons: LessonViewController
-
-    init(viewModel: OnboardingViewModel, close: @escaping () -> Void) {
-        self.viewModel = viewModel
+    init(close: @escaping () -> Void) {
         self.close = close
-        home = HomeViewController(startTour: viewModel.start)
-        lessons = LessonViewController(onboarding: viewModel.onboarding)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -21,39 +15,22 @@ final class ExampleTabBarController: UITabBarController, UITabBarControllerDeleg
         super.viewDidLoad()
         setupAppearance()
         setupTabs()
-        delegate = self
-    }
-
-    func display(tab: ExampleTab, result: String) {
-        loadViewIfNeeded()
-        if selectedIndex != tab.rawValue { selectedIndex = tab.rawValue }
-        for label in [home.resultLabel, lessons.resultLabel] {
-            label.text = result
-            label.isHidden = result.isEmpty
-        }
-    }
-
-    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        guard let tab = ExampleTab(rawValue: selectedIndex) else { return }
-        viewModel.tab = tab
     }
 
     private func setupTabs() {
-        let settings = SettingsViewController(style: viewModel.style)
+        let home = HomeViewController(style: style) { [weak self] in
+            self?.selectedIndex = ExampleTab.settings.rawValue
+        }
         let returnAction = UIAction(title: L10n.backToExamples) { [close] _ in close() }
-        home.navigationItem.rightBarButtonItem = UIBarButtonItem(primaryAction: returnAction)
-        lessons.setupReturnButton(action: returnAction)
+        home.setupReturnButton(action: returnAction)
+
+        let settings = SettingsViewController(style: style)
         settings.navigationItem.rightBarButtonItem = UIBarButtonItem(primaryAction: returnAction)
 
-        viewControllers = ExampleTab.allCases.map { tab in
-            let root: UIViewController
-            switch tab {
-            case .home: root = home
-            case .lesson: root = lessons
-            case .settings: root = settings
-            }
-            return navigationController(for: tab, root: root)
-        }
+        viewControllers = [
+            navigationController(for: .home, root: home),
+            navigationController(for: .settings, root: settings)
+        ]
     }
 
     private func navigationController(for tab: ExampleTab, root: UIViewController) -> UINavigationController {

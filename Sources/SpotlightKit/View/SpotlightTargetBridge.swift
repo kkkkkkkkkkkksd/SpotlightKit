@@ -12,16 +12,13 @@ struct SpotlightTargetBridge: UIViewRepresentable {
     func makeUIView(context: Context) -> SpotlightTargetProbe { SpotlightTargetProbe() }
 
     func updateUIView(_ view: SpotlightTargetProbe, context: Context) {
-        if let previous = view.controller, previous !== controller {
-            let id = view.registrationID
-            Task { @MainActor in previous.removeBridgedTarget(id) }
-        }
-        view.controller = controller
-        view.target = target
-        view.shape = shape
-        view.highlightPadding = highlightPadding
-        view.prepare = prepare
-        view.publishAfterLayout()
+        view.configure(
+            target: target,
+            controller: controller,
+            shape: shape,
+            highlightPadding: highlightPadding,
+            prepare: prepare
+        )
     }
 
     static func dismantleUIView(_ view: SpotlightTargetProbe, coordinator: ()) {
@@ -33,14 +30,38 @@ struct SpotlightTargetBridge: UIViewRepresentable {
     }
 }
 
-final class SpotlightTargetProbe: UIView {
+class SpotlightTargetProbe: UIView {
     let registrationID = UUID()
+    let scrollTarget = SpotlightScrollTarget()
     weak var controller: SpotlightController?
     var target: AnyHashable = ""
     var shape: SpotlightHighlightShape?
     var highlightPadding: CGFloat?
     var prepare: (() -> Void)?
     var pendingUpdate: Task<Void, Never>?
+
+    private weak var configuredController: SpotlightController?
+    var registrationController: SpotlightController? { configuredController }
+    var measuredView: UIView? { self }
+
+    func visibleFrame(in window: UIWindow, hostFrame: CGRect) -> CGRect? {
+        SpotlightUIKit.frame(of: self, in: window)?.intersection(hostFrame)
+    }
+
+    func configure(
+        target: AnyHashable,
+        controller: SpotlightController?,
+        shape: SpotlightHighlightShape?,
+        highlightPadding: CGFloat?,
+        prepare: (() -> Void)?
+    ) {
+        configuredController = controller
+        self.target = target
+        self.shape = shape
+        self.highlightPadding = highlightPadding
+        self.prepare = prepare
+        publishAfterLayout()
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -52,18 +73,33 @@ final class SpotlightTargetProbe: UIView {
         publishAfterLayout()
     }
 
+    private func measure(in window: UIWindow) -> SpotlightBridgedTarget? {
+        guard let view = measuredView, view.window === window else { return nil }
+        scrollTarget.view = view
+        return SpotlightBridgedTarget(
+            view: self,
+            target: target,
+            shape: shape,
+            highlightPadding: highlightPadding,
+            windowID: ObjectIdentifier(window),
+            frame: view.convert(view.bounds, to: window)
+        )
+    }
+
     func publishAfterLayout() {
         pendingUpdate?.cancel()
-        pendingUpdate = Task { @MainActor [weak self] in
-            guard !Task.isCancelled, let self, let controller else { return }
-            guard let window else {
-                controller.removeBridgedTarget(registrationID)
+        let id = registrationID
+        pendingUpdate = Task { @MainActor [weak self, weak previous = controller] in
+            guard !Task.isCancelled else { return }
+            guard let self, let window, let measurement = measure(in: window),
+                  let controller = registrationController else {
+                previous?.removeBridgedTarget(id)
+                self?.controller = nil
                 return
             }
-            controller.registerBridgedTarget(SpotlightBridgedTarget(
-                view: self, target: target, shape: shape, highlightPadding: highlightPadding,
-                windowID: ObjectIdentifier(window), frame: convert(bounds, to: window)
-            ), id: registrationID)
+            if previous !== controller { previous?.removeBridgedTarget(id) }
+            self.controller = controller
+            controller.registerBridgedTarget(measurement, id: registrationID)
         }
     }
 }

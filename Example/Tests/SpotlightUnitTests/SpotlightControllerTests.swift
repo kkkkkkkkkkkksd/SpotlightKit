@@ -99,19 +99,20 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertEqual(events, [.opened(sequence.steps[0])])
     }
 
-    func testDirectAdvanceAndFinishEmitSameLifecycleAndClearState() {
+    func testExplicitFinishOnLastStepEmitsFinishRequestedOnce() {
         var events: [SpotlightEvent] = []
-        var finished: [SpotlightExitReason] = []
+        var finished: [SpotlightFinishReason] = []
         let controller = SpotlightController(store: .ephemeral)
         let sequence = sequence()
         controller.start(sequence, onEvent: { events.append($0) }, onFinish: { finished.append($0) })
         controller.advance()
         XCTAssertEqual(controller.currentStep, sequence.steps[1])
         XCTAssertTrue(controller.isLastStep)
+        XCTAssertTrue(finished.isEmpty)
         controller.finish()
         controller.finish()
         controller.advance()
-        XCTAssertEqual(events, [.leaving(sequence.steps[0], .advanced), .leaving(sequence.steps[1], .completed)])
+        XCTAssertEqual(events, [.leaving(sequence.steps[0], .advanced), .leaving(sequence.steps[1], .finishRequested)])
         XCTAssertEqual(finished, [.completed])
         XCTAssertFalse(controller.isActive)
         XCTAssertFalse(controller.isPresented)
@@ -120,8 +121,10 @@ final class SpotlightControllerTests: XCTestCase {
 
     func testCompletionRunsAfterPresentationDismissalAndCanStartNextSequence() {
         let controller = SpotlightController(store: .ephemeral)
-        var finished: [SpotlightExitReason] = []
-        controller.start(sequence(), onFinish: { reason in
+        var finished: [SpotlightFinishReason] = []
+        let steps = sequence()
+        var events: [SpotlightEvent] = []
+        controller.start(steps, onEvent: { events.append($0) }, onFinish: { reason in
             finished.append(reason)
             controller.start(self.sequence("next"))
         })
@@ -130,6 +133,7 @@ final class SpotlightControllerTests: XCTestCase {
         controller.presentationDidAppear()
         controller.finish()
         XCTAssertTrue(finished.isEmpty)
+        XCTAssertEqual(events, [.leaving(steps.steps[0], .finishRequested)])
         XCTAssertFalse(controller.start(sequence("too-early")))
         controller.presentationDidDismiss()
         XCTAssertEqual(finished, [.completed])
@@ -139,7 +143,7 @@ final class SpotlightControllerTests: XCTestCase {
 
     func testSystemDismissalCancelsAndAllowsRestartWithoutCompleting() {
         var completions: [String] = []
-        var exits: [SpotlightExitReason] = []
+        var exits: [SpotlightFinishReason] = []
         let store = SpotlightStore(isCompleted: { _ in false }, markCompleted: { completions.append($0) },
                                    isSkipped: { _ in false }, markSkipped: { _ in XCTFail("Unexpected skip") })
         let controller = SpotlightController(store: store)
@@ -171,10 +175,13 @@ final class SpotlightControllerTests: XCTestCase {
     }
 
     func testMissingTargetDeadlineCancelsWithoutCompleting() {
-        var reasons: [SpotlightExitReason] = []
+        var reasons: [SpotlightFinishReason] = []
         let controller = SpotlightController(store: .ephemeral)
-        controller.start(sequence(), onFinish: { reasons.append($0) })
+        let steps = sequence()
+        var events: [SpotlightEvent] = []
+        controller.start(steps, onEvent: { events.append($0) }, onFinish: { reasons.append($0) })
         controller.targetTimedOut(token: controller.stepToken)
+        XCTAssertEqual(events, [.leaving(steps.steps[0], .targetUnavailable)])
         XCTAssertEqual(reasons, [.targetUnavailable])
         XCTAssertFalse(controller.isActive)
         XCTAssertFalse(controller.isPresented)
@@ -203,10 +210,18 @@ final class SpotlightControllerTests: XCTestCase {
 
     func testMissingTargetCanSkipToNextStep() {
         let controller = SpotlightController(store: .ephemeral, behavior: .init(missingTarget: .skipStep))
-        controller.start(sequence())
+        let sequence = sequence()
+        var events: [SpotlightEvent] = []
+        var finished: [SpotlightFinishReason] = []
+        controller.start(sequence, onEvent: { events.append($0) }, onFinish: { finished.append($0) })
         controller.targetTimedOut(token: controller.stepToken)
         XCTAssertEqual(controller.currentStep?.target, AnyHashable(Target.diary))
+        XCTAssertEqual(events, [.leaving(sequence.steps[0], .targetUnavailable)])
+        XCTAssertTrue(finished.isEmpty)
+
         controller.targetTimedOut(token: controller.stepToken)
+        XCTAssertEqual(events.last, .leaving(sequence.steps[1], .targetUnavailable))
+        XCTAssertEqual(finished, [.targetUnavailable])
         XCTAssertFalse(controller.isActive)
     }
 
@@ -227,12 +242,15 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertEqual(sequence, SpotlightSequence(id: sequence.id, steps: [repeated, repeated]))
 
         let controller = SpotlightController(store: .ephemeral)
-        var reasons: [SpotlightExitReason] = []
-        XCTAssertTrue(controller.start(sequence, onFinish: { reasons.append($0) }))
+        var reasons: [SpotlightFinishReason] = []
+        var events: [SpotlightEvent] = []
+        XCTAssertTrue(controller.start(sequence, onEvent: { events.append($0) }, onFinish: { reasons.append($0) }))
         XCTAssertEqual(controller.currentStep, sequence.steps[0])
         controller.advance()
         XCTAssertEqual(controller.currentStep, sequence.steps[1])
+        XCTAssertTrue(reasons.isEmpty)
         controller.advance()
+        XCTAssertEqual(events, [.leaving(sequence.steps[0], .advanced), .leaving(sequence.steps[1], .advanced)])
         XCTAssertEqual(reasons, [.completed])
     }
 
@@ -311,11 +329,19 @@ final class SpotlightControllerTests: XCTestCase {
         controller.finish()
         XCTAssertTrue(store.isCompleted("completed"))
         XCTAssertFalse(controller.start(sequence("completed")))
-        controller.start(sequence("skipped"))
+        let skipped = sequence("skipped")
+        var events: [SpotlightEvent] = []
+        var finished: [SpotlightFinishReason] = []
+        controller.start(skipped, onEvent: { events.append($0) }, onFinish: { finished.append($0) })
         controller.skip()
+        XCTAssertEqual(events, [.leaving(skipped.steps[0], .skipped)])
+        XCTAssertEqual(finished, [.skipped])
         XCTAssertTrue(store.isSkipped("skipped"))
         XCTAssertFalse(store.isCompleted("skipped"))
         XCTAssertFalse(controller.start(sequence("skipped")))
+        XCTAssertTrue(controller.start(sequence("other")))
+        controller.cancel()
+        XCTAssertFalse(store.isSkipped("other"))
         XCTAssertTrue(controller.start(sequence("other")))
         controller.cancel()
         let global = SpotlightController(store: store, behavior: .init(skipScope: .allSequences))

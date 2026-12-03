@@ -1,20 +1,19 @@
 import SwiftUI
 
 struct SwiftUIExampleView: View {
-    @ObservedObject var viewModel: OnboardingViewModel
+    @StateObject private var style = OnboardingStyle()
+    @State private var selectedTab = ExampleTab.home
     let close: () -> Void
 
     var body: some View {
-        TabView(selection: $viewModel.tab) {
+        TabView(selection: $selectedTab) {
             ForEach(ExampleTab.allCases, id: \.self) { tab in
-                TabNavigation(tab: tab, close: close) {
+                Group {
                     switch tab {
                     case .home:
-                        HomeView(result: viewModel.result, startTour: viewModel.start)
-                    case .lesson:
-                        LessonView(result: viewModel.result)
+                        HomeView(style: style, close: close) { selectedTab = .settings }
                     case .settings:
-                        SettingsView(style: viewModel.style)
+                        SettingsView(style: style, close: close)
                     }
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }

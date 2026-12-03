@@ -5,20 +5,11 @@ enum L10n {
     /// «Главная» / «Home»
     static let home = String(localized: "home")
 
-    /// «Уроки» / «Lessons»
-    static let lessons = String(localized: "lessons")
-
     /// «Настройки» / «Settings»
     static let settings = String(localized: "settings")
 
     /// «К примерам» / «Back to examples»
     static let backToExamples = String(localized: "backToExamples")
-
-    /// «Обзор уроков» / «Lesson tour»
-    static let lessonTour = String(localized: "lessonTour")
-
-    /// «Песочница анимаций» / «Animation playground»
-    static let playground = String(localized: "playground")
 
     /// «SwiftUI»
     static let swiftUI = String(localized: "swiftUI")
@@ -30,25 +21,7 @@ enum L10n {
     static let appTitle = String(localized: "appTitle")
 
     /// «Начать обзор» / «Start tour»
-    static let startTour = String(localized: "startTour")
-
-    /// «Что изучим сегодня?» / «What will we learn today?»
-    static let homePrompt = String(localized: "homePrompt")
-
-    /// «Класс» / «Grade»
-    static let grade = String(localized: "grade")
-
-    /// «Предмет» / «Subject»
-    static let subject = String(localized: "subject")
-
-    /// «Темы» / «Topics»
-    static let topics = String(localized: "topics")
-
-    /// «Подготовка к изучению чисел» / «Getting ready to learn numbers»
-    static let numberTopic = String(localized: "numberTopic")
-
-    /// «Сохранённые уроки» / «Saved lessons»
-    static let savedLessons = String(localized: "savedLessons")
+    static let startOnboarding = String(localized: "startOnboarding")
 
     /// «Переход» / «Cutout transition»
     static let transition = String(localized: "transition")
@@ -89,21 +62,6 @@ enum L10n {
     /// «Элемент недоступен» / «Target unavailable»
     static let unavailable = String(localized: "unavailable")
 
-    /// «Готово к запуску» / «Ready»
-    static let ready = String(localized: "ready")
-
-    /// «Здесь собраны короткие видеоуроки с заданиями для практики.» / «Find short video lessons and practice exercises here.»
-    static let lessonTabHint = String(localized: "lessonTabHint")
-
-    /// «Темы можно отфильтровать по классу и предмету.» / «Filter topics by grade and subject.»
-    static let filtersHint = String(localized: "filtersHint")
-
-    /// «Откройте тему, чтобы увидеть список уроков.» / «Open a topic to see its lessons.»
-    static let topicHint = String(localized: "topicHint")
-
-    /// «Сохраняйте уроки, к которым хотите вернуться.» / «Save lessons you want to revisit.»
-    static let savedHint = String(localized: "savedHint")
-
     /// «После обзора здесь можно вернуться к выбору примера.» / «After the tour, return here to choose another example.»
     static let returnHint = String(localized: "returnHint")
 
@@ -113,46 +71,19 @@ enum L10n {
     /// «Здесь можно сохранить заметку. SpotlightKit сам прокрутит экран до неё.» / «Save a quick note here. SpotlightKit scrolls to the right place for you.»
     static let notesHint = String(localized: "notesHint")
 
-    /// «Небольшая подсказка. Уверенный шаг вперёд.» / «A little guidance. A confident next step.»
-    static let playgroundTitle = String(localized: "playgroundTitle")
-
-    /// «Изучите рабочее пространство с помощью подсказок.» / «Explore a simple workspace with contextual tips.»
-    static let playgroundIntro = String(localized: "playgroundIntro")
-
-    /// «Длительность анимации шага» / «Step animation duration»
-    static let stepDuration = String(localized: "stepDuration")
-
-    /// «с» / «s»
-    static let secondsUnit = String(localized: "secondsUnit")
-
-    /// «Длительность анимации» / «Animation duration»
-    static let animationDuration = String(localized: "animationDuration")
-
     /// «Ваше рабочее пространство» / «Your workspace»
     static let workspace = String(localized: "workspace")
-
-    /// «Соберите идеи в одном месте.» / «Keep your ideas together.»
-    static let workspaceSubtitle = String(localized: "workspaceSubtitle")
 
     /// «НЕДАВНИЕ ИДЕИ» / «RECENT IDEAS»
     static let recentIdeas = String(localized: "recentIdeas")
 
-    /// «Найдите место для новой идеи.» / «Make room for something new.»
-    static let ideaSubtitle = String(localized: "ideaSubtitle")
-
     /// «Быстрая заметка» / «Quick note»
     static let quickNote = String(localized: "quickNote")
 
-    /// «Вырез остаётся видимым и перемещается к следующему элементу.» / «The cutout stays visible and moves to the next target.»
-    static let moveHint = String(localized: "moveHint")
+    /// «Здесь можно изменить анимацию и цвет подсветки.» / «Change the animation and backdrop color here.»
+    static let settingsHint = String(localized: "settingsHint")
 
-    /// «Вырез плавно исчезает и появляется у следующего элемента.» / «The cutout fades out, then fades in at the next target.»
-    static let fadeHint = String(localized: "fadeHint")
-
-    /// «Вырез сжимается и раскрывается вокруг следующего элемента.» / «The cutout closes, then opens around the next target.»
-    static let scaleHint = String(localized: "scaleHint")
-
-    /// Например, «2 из 5» / «2 of 5»
+    /// Например, «2 из 4» / «2 of 4»
     static func stepProgress(_ number: Int, _ total: Int) -> String {
         String.localizedStringWithFormat(String(localized: "stepProgress"), number, total)
     }

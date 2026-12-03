@@ -58,7 +58,7 @@ SpotlightKit assigns distinct identities to repeated targets in the sequence. Su
 
 ## Presentation
 
-Mark a view with `.spotlightTarget(...)`, then attach `.spotlight(controller)` to a suitable common ancestor. The host owns presentation, geometry, and ordinary SwiftUI scrolling.
+Mark a view with `.spotlightTarget(...)`, then attach `.spotlight(controller)` to a suitable common ancestor. The host owns presentation, geometry, and automatic scrolling to targets in SwiftUI scroll views and UIKit scroll views.
 
 Configuration precedence is **step → target → owner style**. Step and target overrides cover `shape` and `highlightPadding`. The owner's token includes dimming, tip placement, margins, reserved overlay space, and animation. Storage and behavior are separate from appearance:
 
@@ -187,15 +187,19 @@ let didStart = onboarding.start(sequence, onEvent: { event in
 
 `opened` is emitted once per step when its tip is ready for interaction. `leaving` is emitted when leaving a step, including a step that never became visible. It is independent of whether an action came from the tip or directly from the controller.
 
-| Exit reason | When used | Persistence |
-| --- | --- | --- |
-| `advanced` | Moving to the next step | No terminal record |
-| `completed` | Finishing or advancing past the last step | Marks the scenario completed |
-| `skipped` | Explicit skip | Marks it skipped; optionally disables its store |
-| `cancelled` | Explicit or system cancellation | No completion/skip record |
-| `targetUnavailable` | Missing target policy/deadline | No completion/skip record for that terminal outcome |
+Each `.leaving(step, reason)` event describes the action or condition that ended that step. `onFinish` reports the outcome of the whole sequence once.
 
-With `.skipStep`, unavailable intermediate steps can be skipped and the remaining sequence can still complete. Use `.cancel` if every target must be shown.
+| Action or condition | Step exit | Sequence outcome |
+| --- | --- | --- |
+| `advance()` with another step available | `.advanced` | Continues |
+| `advance()` on the last step | `.advanced` | `.completed` |
+| Explicit `finish()` on any step | `.finishRequested` | `.completed` |
+| Accepted `skip()` | `.skipped` | `.skipped` |
+| Explicit or system cancellation | `.cancelled` | `.cancelled` |
+| Target times out with `missingTarget: .cancel` (default) | `.targetUnavailable` | `.targetUnavailable` |
+| Target times out with `.skipStep` | `.targetUnavailable` | Continues if another step exists, otherwise `.targetUnavailable` |
+
+Both the default Next and Done buttons call `advance()`. The optional step action `onAdvance` runs only when advancing to another step. The store records a completed or skipped sequence. A target timeout leaves it eligible for a later run.
 
 A presented overlay is dismissed before `onFinish` runs. If nothing was presented, completion can be immediate. Use `[weak self]` when callbacks capture an owner that retains the controller. `cancel()` never records completion. `isSkippable: false` prevents `skip()`, but does not prevent cancellation.
 
@@ -210,7 +214,7 @@ Text("Quick notes")
     })
 ```
 
-Preparation must make the target's geometry available. For a lazy or custom container whose target does not exist yet, prepare the container before starting the sequence. Nested independent scroll containers also need an explicit bridge.
+Preparation must make the target's geometry available. For a lazy or custom container whose target does not exist yet, prepare the container before starting the sequence. For example, to highlight the last row in a `UITableView`, resolve the item’s current index path from your data source and call `tableView.scrollToRow(at: indexPath, at: .middle, animated: false)` before `start`, or in the preceding step’s `onAdvance`. In `cellForRowAt`, mark the cell with `cell.spotlightTarget(item.id)` each time you configure it. A `prepare` closure registered on a cell becomes available only after the cell exists. Nested independent scroll containers also need an explicit bridge.
 
 SwiftUI preferences do not cross independent `UIHostingController` trees. When a SwiftUI cell is hosted separately inside UIKit, use the controller-taking overload:
 
@@ -232,12 +236,21 @@ The library registers the view in the host's window. Several such cells can form
 
 For a native labeled tab in a SwiftUI `TabView` or UIKit `UITabBar`, use `SpotlightTabItem(titled:)` as the step target. It resolves the button in the presentation window when the step is displayed. Supply the same localized title as the tab. Icon-only tabs, missing or ambiguous captions, and layouts without a recognizable tab button use the configured missing-target behavior. The application still controls tab selection.
 
-For other UIKit controls, register their actual view:
+Install `spotlight(onboarding)` once in the owning view controller’s `viewDidLoad`. A `UITabBarController` can own a sequence across tabs. A screen controller can own a local sequence. To customize the content, use `spotlight(onboarding, tip: { MyTip(context: $0) })` or the overload with `overlay:` and `tip:`. Start the sequence on that same controller with `onboarding.start(sequence)`.
+
+Mark a native view directly. The method returns the same view and tracks it as it attaches to or leaves the host window:
 
 ```swift
-onboarding.setExternalTarget(WorkspaceTarget.search, highlightPadding: 6) { [weak searchView] window in
-    guard let searchView else { return nil }
-    return SpotlightUIKit.frame(of: searchView, in: window)
+searchView.spotlightTarget(WorkspaceTarget.search, highlightPadding: 6)
+```
+
+A marked view finds the nearest host in its view hierarchy. Use `spotlightTarget(_:in:)` to specify another owner explicitly in the same window. Several marked views can share one target to form a single highlight. Marking the same UIKit view again updates its target and options. When supplying a `prepare` closure that references the view or its owner, capture it weakly.
+
+Use `setExternalTarget` when you supply custom geometry, for example for a whole navigation bar:
+
+```swift
+onboarding.setExternalTarget(WorkspaceTarget.navigationBar) { window in
+    SpotlightUIKit.navigationBarFrame(in: window)
 }
 ```
 

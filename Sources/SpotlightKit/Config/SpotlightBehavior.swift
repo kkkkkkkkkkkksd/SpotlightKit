@@ -26,13 +26,41 @@ public struct SpotlightBehavior: Sendable {
     }
 }
 
-public enum SpotlightExitReason: Equatable {
-    case advanced, completed, skipped, cancelled, targetUnavailable
+/// The outcome delivered once for a sequence accepted by start.
+public enum SpotlightFinishReason: Equatable {
+    case completed
+    /// An explicit skip() requested by the user or app. The store receives a skip record.
+    case skipped
+    /// The app cancelled or the presentation was dismissed. No skip record is written.
+    case cancelled
+    case targetUnavailable
+}
+
+/// Why the current step was left, including a transition to another step.
+public enum SpotlightStepExitReason: Equatable {
+    /// advance() was accepted on this step, including the last step.
+    case advanced
+    /// finish() was explicitly requested on this step.
+    case finishRequested
+    /// An explicit skip() requested by the user or app. The store receives a skip record.
+    case skipped
+    /// The app cancelled or the presentation was dismissed. No skip record is written.
+    case cancelled
+    case targetUnavailable
+
+    var sequenceOutcome: SpotlightFinishReason {
+        switch self {
+        case .advanced, .finishRequested: .completed
+        case .skipped: .skipped
+        case .cancelled: .cancelled
+        case .targetUnavailable: .targetUnavailable
+        }
+    }
 }
 
 public enum SpotlightEvent: Equatable {
     /// The tip has appeared and is ready for interaction.
     case opened(SpotlightStep)
-    /// The step being exited and the reason. On advance, the controller already points to the next step.
-    case leaving(SpotlightStep, SpotlightExitReason)
+    /// The step being exited and the reason. On an intermediate advance the controller already points to the next step.
+    case leaving(SpotlightStep, SpotlightStepExitReason)
 }

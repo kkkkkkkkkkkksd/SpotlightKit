@@ -57,7 +57,7 @@ private extension SpotlightModifier {
         let targetAnchors = controller.currentStep.flatMap { anchors[$0.target] } ?? []
         let bridged = controller.currentStep.map { controller.bridgedTargets(for: $0.target, in: window) } ?? []
         let prepare = targetAnchors.first?.prepare ?? bridged.first?.view?.prepare
-        let scrollTarget = targetAnchors.first?.scrollTarget
+        let scrollTarget = targetAnchors.first?.scrollTarget ?? bridged.first?.view?.scrollTarget
         let external = controller.currentStep.flatMap { controller.externalTarget(for: $0.target) }
         let target = resolvedTarget(anchors: targetAnchors, bridged: bridged, external: external, geo: geo, window: window)
         Color.clear
@@ -97,16 +97,16 @@ private extension SpotlightModifier {
         let hostFrame = geo.frame(in: .global)
         let swiftUIFrame = anchors.reduce(CGRect.null) { $0.union(geo[$1.anchor]) }
             .offsetBy(dx: hostFrame.minX, dy: hostFrame.minY)
+            .intersection(hostFrame)
         let bridgedFrame = bridged.reduce(CGRect.null) { rect, target in
-            guard let window, let view = target.view,
-                  let frame = SpotlightUIKit.frame(of: view, in: window) else { return rect }
+            guard let window, let frame = target.view?.visibleFrame(in: window, hostFrame: hostFrame) else { return rect }
             return rect.union(frame)
         }
         let frame: CGRect
         let shape: SpotlightHighlightShape
         let highlightPadding: CGFloat
         if !anchors.isEmpty || !bridged.isEmpty {
-            frame = swiftUIFrame.union(bridgedFrame).intersection(hostFrame)
+            frame = swiftUIFrame.union(bridgedFrame)
             shape = step.shape ?? anchors.first?.shape ?? bridged.first?.shape ?? style.shape
             highlightPadding = step.highlightPadding ?? anchors.first?.highlightPadding ?? bridged.first?.highlightPadding ?? style.highlightPadding
         } else if let window, let external, let externalFrame = external.frameProvider(window) {

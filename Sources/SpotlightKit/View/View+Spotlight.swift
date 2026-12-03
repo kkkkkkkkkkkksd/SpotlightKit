@@ -1,8 +1,11 @@
 import SwiftUI
 
 public extension View {
-    /// Registers directly with the presenting controller across independent SwiftUI trees in the same window.
-    /// For example, use this for a UIKit cell with its own UIHostingController.
+    /// Pass `in: onboarding` when a view belongs to the screen visually but its anchor
+    /// cannot reach the screen’s `spotlight` modifier, for example in a UIKit cell hosted
+    /// by a separate `UIHostingController` in the same window.
+    /// Use `spotlightTarget(_:)` when the host already receives the anchor, as it does
+    /// for the example’s toolbar button with `spotlight` on the enclosing `NavigationStack`.
     @MainActor
     func spotlightTarget<Target: Hashable>(
         _ target: Target,

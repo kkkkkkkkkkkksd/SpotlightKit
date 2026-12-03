@@ -25,7 +25,7 @@ Survey of the working tree on 2026-12-02. Counts below describe first-party code
 | --- | --- |
 | DOCS_ROOT | AI |
 | PLATFORM, APP_TARGETS, SCREEN_TARGET, FRAMEWORK_TARGETS, SHARED_UI_TARGET | iOS 16+. Swift tools 5.9, example SWIFT_VERSION 5.0. SpotlightExample → SpotlightExampleUI → SpotlightKit. See Package.swift and Example/project.yml. |
-| SCREEN_ROOT, SCREEN_SHAPES, SCREEN_FILE_SET, SCREEN_BASE, SCREEN_STATE_SURFACE | Example/Modules/SpotlightExampleUI. ExampleLauncher selects native SwiftUI and UIKit lesson demos with a shared tour owner, or the scrolling playground. |
+| SCREEN_ROOT, SCREEN_SHAPES, SCREEN_FILE_SET, SCREEN_BASE, SCREEN_STATE_SURFACE | Example/Modules/SpotlightExampleUI. ExampleLauncher selects SwiftUI or UIKit. Both implementations show the same Home onboarding and Settings tab. |
 | SCREEN_FACTORY, NAV_WIRING, NAV_LAYER, NAV_MARKERS, TOP_BAR | WindowGroup constructs ExampleLauncher. See navigation for the native tab and navigation containers. |
 | INPUT_ENTRY, OUTPUT_CHANNEL, CONTROLLER_CHANNEL | One button starts the demo onboarding. The controller accepts start, advance, finish, skip and cancel. Optional onEvent and onFinish callbacks deliver results. The screen displays its finish result through @State. |
 | MODAL_OWNER, SUBVIEW_LEVELS, COMPONENT_SOURCES | SpotlightPresentation owns the cover. Look in the screen, then Sources/SpotlightKit/View, then platform controls. See components. |

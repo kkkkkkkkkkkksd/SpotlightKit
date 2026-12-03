@@ -62,7 +62,7 @@ final class SpotlightHostingTests: XCTestCase {
         window.makeKeyAndVisible()
         defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
         let scenario = SpotlightSequence(id: "system-dismissal") { SpotlightStep(target: Target.first) }
-        var exits: [SpotlightExitReason] = []
+        var exits: [SpotlightFinishReason] = []
         controller.start(scenario, onEvent: { event in
             if case .opened = event { revealed.fulfill() }
         }, onFinish: { reason in
@@ -344,6 +344,139 @@ final class SpotlightHostingTests: XCTestCase {
             context.draw(sample, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         }
         return bytes
+    }
+
+    func testNativeViewsFormOneHighlightAndPrepareTheStep() async throws {
+        let controller = SpotlightController(store: .ephemeral)
+        let window = makeWindow()
+        let host = UIHostingController(rootView: Color.white.frame(width: 20, height: 20).spotlight(controller))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
+
+        let prepared = expectation(description: "Native target prepared")
+        let opened = expectation(description: "Grouped native views highlighted")
+        let first = UIButton(frame: CGRect(x: 24, y: 120, width: 40, height: 35))
+        let marked: UIButton = first.spotlightTarget(Target.native, in: controller, highlightPadding: 0) {
+            prepared.fulfill()
+        }
+        XCTAssertTrue(marked === first)
+        let second = UIView(frame: CGRect(x: 80, y: 180, width: 60, height: 40))
+        second.spotlightTarget(Target.native, in: controller, highlightPadding: 0)
+        controller.start(SpotlightSequence(id: "native.group") {
+            SpotlightStep(target: Target.native)
+        }, onEvent: { event in
+            if case .opened = event { opened.fulfill() }
+        })
+        XCTAssertNil(controller.resolvedTarget)
+        window.addSubview(first)
+        window.addSubview(second)
+        await fulfillment(of: [prepared, opened], timeout: 8)
+        XCTAssertEqual(controller.resolvedTarget?.frame, first.frame.union(second.frame))
+    }
+
+    func testNativeControllerPresentsAndFinishesWithoutSwiftUIRoot() async throws {
+        let controller = SpotlightController(store: .ephemeral)
+        let root = UIViewController()
+        let window = makeWindow()
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
+
+        let target = UIButton(frame: CGRect(x: 18, y: 120, width: 82, height: 40))
+            .spotlightTarget(Target.native, highlightPadding: 0)
+        root.view.addSubview(target)
+        let tipVisible = expectation(description: "UIKit host displayed its custom tip")
+        root.spotlight(controller, overlay: { _ in EmptyView() }, tip: { _ in
+            Text("Custom tip").onAppear { tipVisible.fulfill() }
+        })
+
+        let opened = expectation(description: "Late installation found the native view")
+        let finished = expectation(description: "UIKit host finished presentation")
+        controller.start(SpotlightSequence(id: "native.host") {
+            SpotlightStep(target: Target.native)
+        }, onEvent: { event in
+            if case .opened = event { opened.fulfill() }
+        }, onFinish: { reason in
+            XCTAssertEqual(reason, .completed)
+            finished.fulfill()
+        })
+        await fulfillment(of: [opened, tipVisible], timeout: 8)
+        XCTAssertEqual(controller.resolvedTarget?.frame, target.convert(target.bounds, to: window))
+        controller.advance()
+        await fulfillment(of: [finished], timeout: 8)
+        XCTAssertNil(root.presentedViewController)
+    }
+
+    func testNativeTargetResolvesNearestHostAndHonorsExplicitController() async throws {
+        let outer = SpotlightController(store: .ephemeral)
+        let inner = SpotlightController(store: .ephemeral)
+        let replacement = SpotlightController(store: .ephemeral)
+        let root = UIViewController()
+        let child = UIViewController()
+        let window = makeWindow()
+        root.spotlight(outer)
+        root.addChild(child)
+        root.view.addSubview(child.view)
+        child.didMove(toParent: root)
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        let view = UIView().spotlightTarget(Target.native)
+        child.view.addSubview(view)
+        let probe = try XCTUnwrap(view.subviews.compactMap { $0 as? SpotlightTargetProbe }.first)
+        await probe.pendingUpdate?.value
+        XCTAssertEqual(outer.bridgedTargets(for: Target.native, in: window).count, 1)
+
+        child.spotlight(inner)
+        child.spotlight(inner)
+        await probe.pendingUpdate?.value
+        XCTAssertEqual(child.children.count, 1)
+        XCTAssertTrue(outer.bridgedTargets(for: Target.native, in: window).isEmpty)
+        XCTAssertEqual(inner.bridgedTargets(for: Target.native, in: window).count, 1)
+
+        child.spotlight(replacement)
+        await probe.pendingUpdate?.value
+        XCTAssertTrue(inner.bridgedTargets(for: Target.native, in: window).isEmpty)
+        XCTAssertEqual(replacement.bridgedTargets(for: Target.native, in: window).count, 1)
+        XCTAssertEqual(replacement.bridgedTargets(for: Target.native, in: window).count, 1)
+
+        view.spotlightTarget(Target.native, in: inner)
+        await probe.pendingUpdate?.value
+        XCTAssertEqual(inner.bridgedTargets(for: Target.native, in: window).count, 1)
+        XCTAssertTrue(replacement.bridgedTargets(for: Target.native, in: window).isEmpty)
+    }
+
+    func testReconfiguringNativeViewReplacesItsRegistration() async throws {
+        let first = SpotlightController(store: .ephemeral)
+        let second = SpotlightController(store: .ephemeral)
+        let window = makeWindow()
+        let view = UIView(frame: CGRect(x: 20, y: 30, width: 60, height: 40))
+        window.addSubview(view)
+        view.spotlightTarget(Target.first, in: first)
+        let probe = try XCTUnwrap(view.subviews.compactMap { $0 as? SpotlightTargetProbe }.first)
+        await probe.pendingUpdate?.value
+        XCTAssertEqual(first.bridgedTargets(for: Target.first, in: window).count, 1)
+        XCTAssertTrue(first.bridgedTargets(for: Target.first, in: makeWindow()).isEmpty)
+
+        view.spotlightTarget(Target.second, in: second)
+        view.spotlightTarget(Target.second, in: second, shape: .capsule, highlightPadding: 5)
+        await probe.pendingUpdate?.value
+        XCTAssertTrue(first.bridgedTargets(for: Target.first, in: window).isEmpty)
+        let targets = second.bridgedTargets(for: Target.second, in: window)
+        XCTAssertEqual(targets.count, 1)
+        XCTAssertEqual(targets.first?.highlightPadding, 5)
+        XCTAssertEqual(targets.first?.shape, .capsule)
+
+        view.frame.size.width += 30
+        view.layoutIfNeeded()
+        await probe.pendingUpdate?.value
+        XCTAssertEqual(second.bridgedTargets(for: Target.second, in: window).first?.frame, view.frame)
+
+        view.removeFromSuperview()
+        await probe.pendingUpdate?.value
+        XCTAssertTrue(second.bridgedTargets(for: Target.second, in: window).isEmpty)
     }
 
     func testExternalTargetRegistrationRefreshesAnAlreadyWaitingHost() async throws {

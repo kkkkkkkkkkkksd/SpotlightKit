@@ -12,6 +12,8 @@ final class AppAnalytics {
     }
 
     func log(_ message: String) {
-        print("[\(Date.now.ISO8601Format())] Обзор уроков — \(message)")
+        #if DEBUG
+        print("[\(Date.now.ISO8601Format())] Обзор Главной — \(message)")
+        #endif
     }
 }

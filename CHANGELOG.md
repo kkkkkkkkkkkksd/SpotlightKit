@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Replace `SpotlightExitReason` with `SpotlightStepExitReason` for step events and `SpotlightFinishReason` for sequence completion. In step-event switches, handle `.advanced` for every accepted advance and `.finishRequested` for an explicit finish. Handle `.completed` only in `onFinish`.
+
+- Install onboarding in a UIKit view controller with `spotlight(_:)`. Descendant views use `spotlightTarget(_:)` to register with their nearest host.
+
+- Mark native UIKit views with `spotlightTarget(_:in:shape:highlightPadding:prepare:)` and chain further setup on the original view.
+
 ## 0.0.1 — 2026-12-02
 
 First release of SpotlightKit for iOS 16 and later.
