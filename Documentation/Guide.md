@@ -9,11 +9,13 @@ Use `@Spotlight` inside a SwiftUI View or a view model:
 ```swift
 @MainActor
 final class WorkspaceViewModel {
+    enum Target: String, SpotlightTarget { case workspace }
+
     @Spotlight var onboarding
 
     func showIntroduction() {
         onboarding.start(SpotlightSequence(id: "workspace.v1") {
-            SpotlightStep(target: "workspace", message: "Keep your ideas together.")
+            SpotlightStep(target: Target.workspace, message: "Keep your ideas together.")
         })
     }
 }
@@ -37,10 +39,10 @@ Attach the host outside the loading/content switch. After loading, call `onboard
 
 ## Define scenarios and targets
 
-Use a stable string for a scenario ID and any `Hashable` value for a target. Enum cases are usually the clearest choice:
+A scenario has a stable string ID. Mark views and declare steps with the same `SpotlightTarget` value. The default step ID is the target’s `spotlightID`. A string-backed enum gets this property from its raw value:
 
 ```swift
-enum WorkspaceTarget: Hashable { case search, favorites, notes }
+enum WorkspaceTarget: String, SpotlightTarget { case search, favorites, notes }
 
 func makeIntroduction(includesFavorites: Bool) -> SpotlightSequence {
     SpotlightSequence(id: "workspace.introduction.v1") {
@@ -57,12 +59,12 @@ The result builder accepts `if`, `if/else`, loops, and arrays of steps. Steps ca
 
 ```swift
 SpotlightSequence(id: "search.details.v1") {
-    SpotlightStep(target: WorkspaceTarget.search, message: "Start with a keyword.")
-    SpotlightStep(target: WorkspaceTarget.search, message: "You can also combine filters.")
+    SpotlightStep(id: "search.keyword", target: WorkspaceTarget.search, message: "Start with a keyword.")
+    SpotlightStep(id: "search.filters", target: WorkspaceTarget.search, message: "You can also combine filters.")
 }
 ```
 
-SpotlightKit assigns distinct identities to repeated targets in the sequence. Supply an explicit step ID for a stable event or analytics key. An empty sequence or duplicate explicit IDs are rejected by `start`. Targets need not be consecutive integers. Multiple views with one target are grouped into a bounding rectangle; empty gaps between them are included in that rectangle. Conflicting group-member style settings should be avoided; set an override on the step when a group needs one consistent style.
+Whole-sequence mode disambiguates repeated targets in declaration order. For saved step progress, use distinct stable IDs. An explicit step ID overrides the target’s ID and keeps the same view marked for both tips. An empty sequence or duplicate explicit IDs are rejected by `start`. Targets need not be consecutive integers. Multiple views with one target are grouped into a bounding rectangle; empty gaps between them are included in that rectangle. Conflicting group-member style settings should be avoided; set an override on the step when a group needs one consistent style.
 
 ## Presentation
 
@@ -162,7 +164,7 @@ Give a step an optional `onAdvance` action when the next target requires app nav
 
 ```swift
 SpotlightStep(
-    target: SpotlightTabItem(titled: lessonsTitle),
+    target: SpotlightTabItem(id: "lessons", titled: lessonsTitle),
     message: "Explore your lessons here.",
     onAdvance: openLessons
 )
@@ -222,7 +224,7 @@ Text("Quick notes")
     })
 ```
 
-Preparation must make the target's geometry available. For a lazy or custom container whose target does not exist yet, prepare the container before starting the sequence. For example, to highlight the last row in a `UITableView`, resolve the item’s current index path from your data source and call `tableView.scrollToRow(at: indexPath, at: .middle, animated: false)` before `start`, or in the preceding step’s `onAdvance`. In `cellForRowAt`, mark the cell with `cell.spotlightTarget(item.id)` each time you configure it. A `prepare` closure registered on a cell becomes available only after the cell exists. Nested independent scroll containers also need an explicit bridge.
+Preparation must make the target's geometry available. For a lazy or custom container whose target does not exist yet, prepare the container before starting the sequence. For example, to highlight the last row in a `UITableView`, resolve the item’s current index path from your data source and call `tableView.scrollToRow(at: indexPath, at: .middle, animated: false)` before `start`, or in the preceding step’s `onAdvance`. In `cellForRowAt`, mark the cell with `cell.spotlightTarget(item)` each time you configure it, using an item that conforms to `SpotlightTarget`. A `prepare` closure registered on a cell becomes available only after the cell exists. Nested independent scroll containers also need an explicit bridge.
 
 SwiftUI preferences do not cross independent `UIHostingController` trees. When a SwiftUI cell is hosted separately inside UIKit, use the controller-taking overload:
 
@@ -242,7 +244,7 @@ The library registers the view in the host's window. Several such cells can form
 
 ## UIKit targets
 
-For a native labeled tab in a SwiftUI `TabView` or UIKit `UITabBar`, use `SpotlightTabItem(titled:)` as the step target. It resolves the button in the presentation window when the step is displayed. Supply the same localized title as the tab. Icon-only tabs, missing or ambiguous captions, and layouts without a recognizable tab button use the configured missing-target behavior. The application still controls tab selection.
+For a native labeled tab in a SwiftUI `TabView` or UIKit `UITabBar`, use `SpotlightTabItem(id:titled:)` as the step target. It resolves the button in the presentation window when the step is displayed. Use a stable ID for persistence and the same localized title as the tab for lookup. Icon-only tabs, missing or ambiguous captions, and layouts without a recognizable tab button use the configured missing-target behavior. The application still controls tab selection.
 
 Install `spotlight(onboarding)` once in the owning view controller’s `viewDidLoad`. A `UITabBarController` can own a sequence across tabs. A screen controller can own a local sequence. To customize the content, use `spotlight(onboarding, tip: { MyTip(context: $0) })` or the overload with `overlay:` and `tip:`. Start the sequence on that same controller with `onboarding.start(sequence)`.
 
@@ -275,12 +277,16 @@ let store = SpotlightStore.userDefaults(namespace: "workspace.help")
 let controller = SpotlightController(store: store)
 ```
 
-The built-in store records completion or skip for the entire `SpotlightSequence.id`. Starting a sequence, opening a step and advancing between steps do not write a checkpoint. Cancellation and a sequence ending with `.targetUnavailable` leave the stored outcome unchanged. An interrupted sequence starts at index zero on its next accepted run. Apps that need to remember the first display of a screen can record their own stage in `onEvent` when the first step emits `.opened`.
+With the default `.wholeSequence` mode, the built-in store records completion or skip for the entire `SpotlightSequence.id`. Starting a sequence, opening a step and advancing between steps do not write a checkpoint. Cancellation and a sequence ending with `.targetUnavailable` leave the stored outcome unchanged. An interrupted sequence starts at index zero on its next accepted run.
+
+Use `progress: .onStepOpened` or `.onStepAdvanced` on a flat sequence or a sequence of screen stages. Staged sequences default to `.onStepAdvanced` and require a step-based progress mode. Both forms require nonempty, unique resolved step IDs. A target’s stable ID is sufficient when it identifies a single step. A stage needs a unique nonempty ID and at least one step. Invalid declarations return `false` from `start`. The built-in UserDefaults store records the stable step ID at the selected point. In `.onStepOpened`, the checkpoint is written just before the opened event, when the tip has finished appearing. Closing the app with the final tip visible leaves no pending step. In `.onStepAdvanced`, an accepted advance saves progress before navigation. Cancellation while the tip is open leaves it eligible for another visit. If that ID is absent in a revised sequence, the next run begins at the first step.
+
+Each host starts its own stage and uses the same store namespace. A stage accepts only the next pending step in the shared order. Progress in the tip is relative to the entire sequence. At a stage boundary the overlay closes and `onComplete` runs after dismissal. The app supplies the navigation and waits for destination data. Cancel or target timeout preserves the last checkpoint. In per-step mode a missing target ends the presentation even with `.skipStep`, so an unavailable step can be retried. Explicit `finish()` completes the whole sequence. Neither explicit finish nor skip triggers stage navigation.
 
 A namespace isolates all stored progress and global opt-out. Reusing it intentionally shares progress between controllers. Internal key names are not part of the public API.
 
-`.ephemeral` stores no history: a finished or skipped scenario can restart even within the same process. It does not ignore the controller's active/dismissing guard.
+An `.ephemeral` store keeps step checkpoints in memory for the lifetime of that store. Pass the same instance to all controllers in a staged preview. Completing or skipping clears the checkpoint and allows replay after dismissal. Creating a fresh ephemeral store also starts progress from the beginning.
 
-A custom `SpotlightStore` can bridge already-loaded account flags. Its hooks are synchronous `@MainActor @Sendable` closures. Perform network loading outside those hooks; create a new owner with the desired store after an account change.
+A custom `SpotlightStore` can bridge already-loaded account flags. For per-step support, supply a `SpotlightCheckpointStore` in the `checkpoints:` parameter. A custom store without checkpoints accepts whole-sequence progress only. Its hooks are synchronous `@MainActor @Sendable` closures. Perform network loading outside those hooks; create a new owner with the desired store after an account change.
 
 Local persistence does not guarantee progress across reinstalls, cleared app data, devices, or accounts unless the application provides those semantics.

@@ -52,11 +52,11 @@ private extension SpotlightModifier {
     @ViewBuilder
     func reporter(anchors: [AnyHashable: [SpotlightAnchor]], geo: GeometryProxy, proxy: ScrollViewProxy, window: UIWindow?) -> some View {
         let token = controller.stepToken
-        let targetAnchors = controller.currentStep.flatMap { anchors[$0.target] } ?? []
-        let bridged = controller.currentStep.map { controller.bridgedTargets(for: $0.target, in: window) } ?? []
+        let targetAnchors = controller.currentStep.flatMap { anchors[$0.target.targetKey] } ?? []
+        let bridged = controller.currentStep.map { controller.bridgedTargets(for: $0.target.targetKey, in: window) } ?? []
         let prepare = targetAnchors.first?.prepare ?? bridged.first?.view?.prepare
         let scrollTarget = targetAnchors.first?.scrollTarget ?? bridged.first?.view?.scrollTarget
-        let external = controller.currentStep.flatMap { controller.externalTarget(for: $0.target) }
+        let external = controller.currentStep.flatMap { controller.externalTarget(for: $0.target.targetKey) }
         let target = resolvedTarget(anchors: targetAnchors, bridged: bridged, external: external, geo: geo, window: window)
         Color.clear
             .onSpotlightValueChange(of: TargetMeasurement(token: token, target: target), initial: true) { measurement in
@@ -72,7 +72,7 @@ private extension SpotlightModifier {
                         await scrollTarget.reveal(duration: motion.scrollDuration, curve: motion.curve.uiCurve)
                     } else {
                         // Materialize a lazy target without starting an unobservable UIKit scroll animation.
-                        proxy.scrollTo(SpotlightScrollID(id: step.target), anchor: .center)
+                        proxy.scrollTo(SpotlightScrollID(id: step.target.targetKey), anchor: .center)
                     }
                     guard !Task.isCancelled else { return }
                 }

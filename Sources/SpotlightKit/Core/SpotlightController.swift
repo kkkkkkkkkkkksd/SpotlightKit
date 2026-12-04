@@ -15,6 +15,7 @@ public final class SpotlightController: ObservableObject {
     }
 
     private var sequence: SpotlightSequence?
+    private var activeRange = 0..<0
     private var revealed = false
     private var screenVisible = false
     private var presentationVisible = false
@@ -22,7 +23,7 @@ public final class SpotlightController: ObservableObject {
     private var pendingStart: Task<Void, Never>?
     private var pendingCompletion: (() -> Void)?
     private var onEvent: ((SpotlightEvent) -> Void)?
-    private var onFinish: ((SpotlightFinishReason) -> Void)?
+    private var onFinish: ((SpotlightStepExitReason) -> Void)?
     private let store: SpotlightStore
     private var activeStyle: SpotlightStyleToken?
     @Published private var externalTargets: [AnyHashable: SpotlightExternalTarget] = [:]
@@ -59,12 +60,34 @@ public final class SpotlightController: ObservableObject {
         onEvent: ((SpotlightEvent) -> Void)? = nil,
         onFinish: ((SpotlightFinishReason) -> Void)? = nil
     ) -> Bool {
+        requestStart(sequence, stage: nil, delay: delay, onEvent: onEvent) { onFinish?($0.sequenceOutcome) }
+    }
+
+    /// Starts only when this screen owns the next pending step. onComplete runs after
+    /// the user advances from the last step on this screen and the overlay is dismissed.
+    @discardableResult
+    public func start(
+        _ sequence: SpotlightSequence,
+        stage: String,
+        delay: Double? = nil,
+        onEvent: ((SpotlightEvent) -> Void)? = nil,
+        onComplete: (() -> Void)? = nil
+    ) -> Bool {
+        requestStart(sequence, stage: stage, delay: delay, onEvent: onEvent) { reason in
+            if reason == .advanced { onComplete?() }
+        }
+    }
+
+    private func requestStart(
+        _ sequence: SpotlightSequence, stage: String?, delay: Double?,
+        onEvent: ((SpotlightEvent) -> Void)?, onFinish: @escaping (SpotlightStepExitReason) -> Void
+    ) -> Bool {
         let delay = delay ?? behavior.startDelay
         guard delay.isFinite, delay < Double(Int64.max),
               pendingStart == nil, !isActive, !awaitsDismissal, !sequence.steps.isEmpty,
               delay > 0 || canStartOnScreen,
-              Set(sequence.steps.map(\.id)).count == sequence.steps.count,
-              canShow(sequence) else {
+              sequence.hasValidIDs,
+              let range = pendingSteps(in: sequence, stage: stage) else {
             return false
         }
         self.onFinish = onFinish
@@ -72,15 +95,15 @@ public final class SpotlightController: ObservableObject {
             pendingStart = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
                 guard let self, !Task.isCancelled else { return }
-                guard canStartOnScreen, canShow(sequence) else {
+                guard canStartOnScreen, let range = pendingSteps(in: sequence, stage: stage) else {
                     cancel()
                     return
                 }
                 pendingStart = nil
-                begin(sequence, onEvent: onEvent)
+                begin(sequence, range: range, onEvent: onEvent)
             }
         } else {
-            begin(sequence, onEvent: onEvent)
+            begin(sequence, range: range, onEvent: onEvent)
         }
         return true
     }
@@ -107,7 +130,7 @@ public final class SpotlightController: ObservableObject {
         end(.skipped)
     }
 
-    public func setExternalTarget<Target: Hashable>(
+    public func setExternalTarget<Target: SpotlightTarget>(
         _ id: Target,
         shape: SpotlightHighlightShape? = nil,
         highlightPadding: SpotlightHighlightPadding? = nil,
@@ -118,7 +141,7 @@ public final class SpotlightController: ObservableObject {
         )
     }
 
-    public func removeExternalTarget<Target: Hashable>(_ id: Target) {
+    public func removeExternalTarget<Target: SpotlightTarget>(_ id: Target) {
         externalTargets[AnyHashable(id)] = nil
     }
 
@@ -163,13 +186,19 @@ public final class SpotlightController: ObservableObject {
     }
 
     func reveal(token: UUID) {
-        guard token == stepToken, !isPreparingTarget, resolvedTarget != nil, !revealed, let step = currentStep else { return }
+        guard token == stepToken, !isPreparingTarget, resolvedTarget != nil, !revealed, let sequence, let step = currentStep else { return }
+        if sequence.progress == .onStepOpened {
+            guard isCurrentCheckpoint(in: sequence, nextIndex: currentIndex) else { cancel(); return }
+            store.checkpoints?.write(sequence.id, step.checkpointID)
+        }
         revealed = true
         onEvent?(.opened(step))
     }
 
     func targetTimedOut(token: UUID) {
         guard token == stepToken, isActive, resolvedTarget == nil else { return }
+        // An unavailable target cannot reach either checkpoint.
+        guard sequence?.progress == .wholeSequence else { end(.targetUnavailable); return }
         switch behavior.missingTarget {
         case .cancel: end(.targetUnavailable)
         case .skipStep: moveForward(reason: .targetUnavailable)
@@ -206,16 +235,22 @@ public final class SpotlightController: ObservableObject {
 
     private var canStartOnScreen: Bool { !behavior.requiresVisibleScreen || screenVisible }
 
-    private func canShow(_ sequence: SpotlightSequence) -> Bool {
-        !store.isCompleted(sequence.id) && !store.isSkipped(sequence.id) && !store.isDisabled()
+    private func pendingSteps(in sequence: SpotlightSequence, stage: String?) -> Range<Int>? {
+        guard !store.isCompleted(sequence.id), !store.isSkipped(sequence.id), !store.isDisabled() else { return nil }
+        if sequence.progress != .wholeSequence {
+            guard let checkpoints = store.checkpoints else { return nil }
+            return sequence.remainingSteps(in: stage, after: checkpoints.read(sequence.id))
+        }
+        return sequence.remainingSteps(in: stage, after: nil)
     }
 
-    private func begin(_ sequence: SpotlightSequence, onEvent: ((SpotlightEvent) -> Void)?) {
+    private func begin(_ sequence: SpotlightSequence, range: Range<Int>, onEvent: ((SpotlightEvent) -> Void)?) {
         self.sequence = sequence
         self.onEvent = onEvent
+        activeRange = range
         activeStyle = style
-        currentIndex = 0
-        activate(sequence.steps[0])
+        currentIndex = range.lowerBound
+        activate(sequence.steps[currentIndex])
     }
 
     private func activate(_ step: SpotlightStep) {
@@ -227,9 +262,24 @@ public final class SpotlightController: ObservableObject {
         isTransitioningOut = presentationVisible
     }
 
+    private func isCurrentCheckpoint(in sequence: SpotlightSequence, nextIndex: Int) -> Bool {
+        !store.isCompleted(sequence.id) && !store.isSkipped(sequence.id) && !store.isDisabled()
+            && sequence.nextIndex(after: store.checkpoints?.read(sequence.id)) == nextIndex
+    }
+
     private func moveForward(reason: SpotlightStepExitReason) {
         guard let sequence, let step = currentStep else { return }
-        guard currentIndex + 1 < sequence.steps.count else {
+        switch sequence.progress {
+        case .wholeSequence:
+            break
+        case .onStepOpened:
+            guard revealed else { return }
+            guard isCurrentCheckpoint(in: sequence, nextIndex: currentIndex + 1) else { cancel(); return }
+        case .onStepAdvanced:
+            guard isCurrentCheckpoint(in: sequence, nextIndex: currentIndex) else { cancel(); return }
+            if !isLastStep { store.checkpoints?.write(sequence.id, step.checkpointID) }
+        }
+        guard activeRange.contains(currentIndex + 1) else {
             end(reason)
             return
         }
@@ -246,15 +296,18 @@ public final class SpotlightController: ObservableObject {
 
     private func end(_ stepExit: SpotlightStepExitReason) {
         guard let sequence, let step = currentStep else { return }
-        let reason = stepExit.sequenceOutcome
         let eventHandler = onEvent
         let finishHandler = onFinish
-        switch reason {
-        case .completed: store.markCompleted(sequence.id)
+        switch stepExit {
+        case .advanced where !isLastStep, .cancelled, .targetUnavailable:
+            break
+        case .advanced, .finishRequested:
+            store.markCompleted(sequence.id)
+            if sequence.progress != .wholeSequence { store.checkpoints?.write(sequence.id, nil) }
         case .skipped:
             store.markSkipped(sequence.id)
+            if sequence.progress != .wholeSequence { store.checkpoints?.write(sequence.id, nil) }
             if behavior.skipScope == .allSequences { store.disable() }
-        case .cancelled, .targetUnavailable: break
         }
         currentStep = nil
         resolvedTarget = nil
@@ -267,10 +320,14 @@ public final class SpotlightController: ObservableObject {
         currentIndex = 0
         stepToken = UUID()
         isPresented = false
-        awaitsDismissal = presentationVisible
-        if !awaitsDismissal { activeStyle = nil }
-        if awaitsDismissal { pendingCompletion = { finishHandler?(reason) } }
+        let waitForDismissal = presentationVisible
+        awaitsDismissal = waitForDismissal
+        if waitForDismissal {
+            pendingCompletion = { finishHandler?(stepExit) }
+        } else {
+            activeStyle = nil
+        }
         eventHandler?(.leaving(step, stepExit))
-        if !awaitsDismissal { finishHandler?(reason) }
+        if !waitForDismissal { finishHandler?(stepExit) }
     }
 }

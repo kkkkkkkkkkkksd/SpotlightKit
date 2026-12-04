@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 final class SpotlightControllerTests: XCTestCase {
-    private enum Target: Hashable { case calendar, diary }
+    private enum Target: String, SpotlightTarget { case calendar, diary, search, filters }
 
     func testNextCannotPrepareUntilOutgoingTipHasHidden() {
         let controller = SpotlightController(store: .ephemeral)
@@ -152,7 +152,7 @@ final class SpotlightControllerTests: XCTestCase {
         XCTAssertTrue(controller.start(sequence()))
         XCTAssertTrue(controller.isActive)
         XCTAssertFalse(controller.isPresented)
-        XCTAssertEqual(controller.currentStep?.target, AnyHashable(Target.calendar))
+        XCTAssertEqual(controller.currentStep?.target as? Target, Target.calendar)
         XCTAssertEqual(controller.currentIndex, 0)
         XCTAssertTrue(controller.isFirstStep)
     }
@@ -269,7 +269,7 @@ final class SpotlightControllerTests: XCTestCase {
         controller.targetTimedOut(token: oldToken)
         XCTAssertNil(controller.resolvedTarget)
         XCTAssertTrue(controller.isActive)
-        XCTAssertEqual(controller.currentStep?.target, AnyHashable(Target.diary))
+        XCTAssertEqual(controller.currentStep?.target as? Target, Target.diary)
     }
 
     func testAvailableTargetIgnoresDeadline() {
@@ -288,7 +288,7 @@ final class SpotlightControllerTests: XCTestCase {
         var finished: [SpotlightFinishReason] = []
         controller.start(sequence, onEvent: { events.append($0) }, onFinish: { finished.append($0) })
         controller.targetTimedOut(token: controller.stepToken)
-        XCTAssertEqual(controller.currentStep?.target, AnyHashable(Target.diary))
+        XCTAssertEqual(controller.currentStep?.target as? Target, Target.diary)
         XCTAssertEqual(events, [.leaving(sequence.steps[0], .targetUnavailable)])
         XCTAssertTrue(finished.isEmpty)
 
@@ -310,7 +310,7 @@ final class SpotlightControllerTests: XCTestCase {
     func testRepeatedStepWithoutExplicitIDAdvancesToCompletion() {
         let repeated = SpotlightStep(target: Target.calendar)
         let sequence = SpotlightSequence(id: "repeat-target", steps: [repeated, repeated])
-        XCTAssertEqual(sequence.steps[0].id, AnyHashable(Target.calendar))
+        XCTAssertEqual(sequence.steps[0].id, AnyHashable(Target.calendar.rawValue))
         XCTAssertNotEqual(sequence.steps[0].id, sequence.steps[1].id)
         XCTAssertEqual(sequence, SpotlightSequence(id: sequence.id, steps: [repeated, repeated]))
 
@@ -329,9 +329,9 @@ final class SpotlightControllerTests: XCTestCase {
 
     func testExplicitIDTakesPrecedenceOverAnEarlierStringTarget() {
         let sequence = SpotlightSequence(id: "mixed") {
-            SpotlightStep(target: "search")
-            SpotlightStep(id: "search", target: "filters")
-            SpotlightStep(id: "advanced", target: "filters")
+            SpotlightStep(target: Target.search)
+            SpotlightStep(id: "search", target: Target.filters)
+            SpotlightStep(id: "advanced", target: Target.filters)
         }
         let controller = SpotlightController(store: .ephemeral)
         XCTAssertTrue(controller.start(sequence))

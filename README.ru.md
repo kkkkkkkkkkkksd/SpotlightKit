@@ -100,7 +100,7 @@ import SpotlightKit
 
 @MainActor
 struct WorkspaceView: View {
-    enum Target: Hashable { case workspace, notes }
+    enum Target: String, SpotlightTarget { case workspace, notes }
 
     @Spotlight private var onboarding
 
@@ -185,7 +185,7 @@ navigationItem.rightBarButtonItem = UIBarButtonItem(customView: button)
 
 ```swift
 SpotlightStep(
-    target: SpotlightTabItem(titled: ExampleTab.settings.title),
+    target: SpotlightTabItem(id: "settingsTab", titled: ExampleTab.settings.title),
     message: "Здесь можно настроить анимацию."
 )
 ```
@@ -206,9 +206,40 @@ SpotlightStep(
 @Spotlight(store: .userDefaults(namespace: "help")) var helpOnboarding
 ```
 
-По умолчанию библиотека сохраняет итог всего сценария по `SpotlightSequence.id` при завершении или пропуске. Показанные шаги и текущий индекс остаются в памяти. Если закрыть приложение посреди сценария, при следующем успешном вызове `start()` он начнётся с первого шага.
+Для сценария без экранных этапов по умолчанию действует режим `.wholeSequence`. В этом режиме библиотека сохраняет итог всего сценария по `SpotlightSequence.id` при завершении или пропуске. Показанные шаги и текущий индекс остаются в памяти. Если закрыть приложение посреди сценария, при следующем успешном вызове `start()` он начнётся с первого шага.
 
 В пределах одного пространства имён хранятся завершённые и пропущенные сценарии, а также общий отказ от показа. Если пространство имён и ID сценария прежние, обновление приложения сохраняет прогресс. Для повторного показа изменённого сценария задайте новый ID, например `workspace.introduction.v2`.
+
+### Когда сохраняется шаг
+
+По умолчанию шаг берёт `spotlightID` своей цели. У перечисления `String, SpotlightTarget` это его `rawValue`. Для сохранения прогресса нужны стабильные уникальные ID шагов. Если две подсказки относятся к одной вью, их можно различить через `SpotlightStep(id:target:)`.
+
+- `.onStepOpened` сохраняет шаг, когда подсказка появилась и готова к взаимодействию. После перезапуска показ продолжится со следующего шага.
+- `.onStepAdvanced` сохраняет шаг по «Далее» или «Готово». После перезапуска открытая подсказка появится снова.
+
+Для нескольких экранов сгруппируйте шаги в `SpotlightStage`. По умолчанию этапы используют `.onStepAdvanced`. Для сохранения при показе передайте `progress: .onStepOpened`.
+
+```swift
+enum NotesTarget: String, SpotlightTarget { case filter, firstNote }
+
+let intro = SpotlightSequence(id: "workspace.intro") {
+    SpotlightStage(id: "home") {
+        SpotlightStep(target: SpotlightTabItem(id: "notesTab", titled: "Notes"))
+    }
+    SpotlightStage(id: "notes") {
+        SpotlightStep(target: NotesTarget.filter)
+        SpotlightStep(target: NotesTarget.firstNote)
+    }
+}
+
+// Home
+homeOnboarding.start(intro, stage: "home", onComplete: openNotes)
+
+// Notes
+notesOnboarding.start(intro, stage: "notes")
+```
+
+Каждый экран вызывает `start`, когда загрузил данные. Этап запускается, только если следующий шаг принадлежит этому экрану. «Пропустить» закрывает весь сценарий. Этап вызывает `onComplete` после подтверждения последнего шага экрана и закрытия подсказки. Для общего прогресса используйте `context.stepNumber` и `context.stepCount`.
 
 ### Форма выреза и анимация
 
@@ -298,7 +329,7 @@ SpotlightKit измеряет подсказку и размещает её в �
 - Один контроллер управляет показом на одном экране. Если приложение уже показывает другую модальную панель, выберите подходящий момент для старта.
 - Обычная прокрутка SwiftUI поддерживается автоматически. Для нестандартной прокрутки или ещё не созданного элемента ленивого списка может понадобиться подготовка со стороны приложения.
 - Если места мало с обеих сторон, длинная подсказка может перекрывать цель. Текст остаётся доступен через прокрутку в безопасной области экрана.
-- Для подсветки отдельной вкладки укажите её уникальную видимую подпись через `SpotlightTabItem(titled:)`. Для кнопки навигации отметьте её представление через `spotlightTarget`.
+- Для подсветки отдельной вкладки укажите её уникальную видимую подпись через `SpotlightTabItem(id:titled:)`. Для кнопки навигации отметьте её представление через `spotlightTarget`.
 - Прогресс хранится локально. Синхронизацией между устройствами и выбором аккаунта управляет приложение.
 - Произвольные фигуры `Shape`, переход к следующему шагу по нажатию на подсвеченный элемент и автоматическая навигация между экранами пока не поддерживаются.
 

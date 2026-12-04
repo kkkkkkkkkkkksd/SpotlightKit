@@ -19,6 +19,7 @@ final class HomeSnapshotTests: ScreenSnapshotTestCase {
             "-AppleInterfaceStyle", "Light", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
         ]
+        app.launchArguments.append("-ephemeralOnboarding")
         app.launch()
         app.buttons["SwiftUI"].tap()
         app.buttons["Начать обзор"].tap()

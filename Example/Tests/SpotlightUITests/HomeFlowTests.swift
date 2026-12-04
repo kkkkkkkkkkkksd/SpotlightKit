@@ -11,6 +11,7 @@ final class HomeFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleInterfaceStyle", "Light", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launchArguments.append("-ephemeralOnboarding")
         app.launch()
         app.buttons[kind].tap()
         return app

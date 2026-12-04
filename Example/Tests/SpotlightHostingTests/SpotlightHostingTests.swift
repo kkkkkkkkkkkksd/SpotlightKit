@@ -2,10 +2,11 @@ import XCTest
 import SwiftUI
 @testable import SpotlightKit
 
+private enum Target: String, SpotlightTarget { case first, second, native, island }
+
 /// Exercises actual SwiftUI preferences, cover presentation and dismissal on an iOS window.
 @MainActor
 final class SpotlightHostingTests: XCTestCase {
-    private enum Target: Hashable { case first, second, native }
 
     func testSwiftUITabRejectsLateStartAndCanRetryOnAppearance() async {
         let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true))
@@ -237,8 +238,8 @@ final class SpotlightHostingTests: XCTestCase {
         await fulfillment(of: [firstRender], timeout: 8)
         let first = try XCTUnwrap(controllers[0])
         first.start(SpotlightSequence(id: "ownership") {
-            SpotlightStep(target: "first")
-            SpotlightStep(target: "second")
+            SpotlightStep(target: Target.first)
+            SpotlightStep(target: Target.second)
         })
         first.advance()
         await fulfillment(of: [indexUpdated], timeout: 8)
@@ -262,7 +263,7 @@ final class SpotlightHostingTests: XCTestCase {
             VStack(spacing: 20) {
                 Text("Regular SwiftUI target")
                     .frame(width: 160, height: 60)
-                    .spotlightTarget("island")
+                    .spotlightTarget(Target.island)
                 IndependentTargetHost(controller: controller, prepare: { prepared.fulfill() })
                     .frame(width: 160, height: 60)
                 IndependentTargetHost(controller: controller, prepare: { prepared.fulfill() })
@@ -275,7 +276,7 @@ final class SpotlightHostingTests: XCTestCase {
         window.makeKeyAndVisible()
         defer { controller.cancel(); window.isHidden = true; window.rootViewController = nil }
         controller.start(SpotlightSequence(id: "independent-hosts") {
-            SpotlightStep(target: "island", message: "Two cells in one group", highlightPadding: 0)
+            SpotlightStep(target: Target.island, message: "Two cells in one group", highlightPadding: 0)
         }, onEvent: { event in
             if case .opened = event { revealed.fulfill() }
         })
@@ -283,7 +284,7 @@ final class SpotlightHostingTests: XCTestCase {
         let frame = try XCTUnwrap(controller.resolvedTarget).frame
         XCTAssertEqual(frame.width, 160, accuracy: 1)
         XCTAssertEqual(frame.height, 220, accuracy: 1)
-        XCTAssertEqual(controller.bridgedTargets(for: "island", in: window).count, 2)
+        XCTAssertEqual(controller.bridgedTargets(for: Target.island, in: window).count, 2)
     }
 
     func testRealHostRevealsRepeatedTargetStepsAndCompletesAfterDismissal() async throws {
@@ -352,7 +353,7 @@ final class SpotlightHostingTests: XCTestCase {
                 SpotlightStep(target: Target.second, message: "Second")
             }, onEvent: { event in
                 if case let .opened(step) = event {
-                    if step.target == AnyHashable(Target.first) { first.fulfill() }
+                    if step.target as? Target == .first { first.fulfill() }
                     else { second.fulfill() }
                 }
             }, onFinish: { reason in
@@ -604,7 +605,7 @@ final class SpotlightHostingTests: XCTestCase {
 
         let lessons = addButton(x: 20)
         let controller = SpotlightController(store: .ephemeral)
-        let target = try XCTUnwrap(controller.externalTarget(for: SpotlightTabItem(titled: "Lessons")))
+        let target = try XCTUnwrap(controller.externalTarget(for: SpotlightTabItem(id: "lessons", titled: "Lessons")))
         XCTAssertEqual(target.frameProvider(window), lessons.convert(lessons.bounds, to: window))
         _ = addButton(x: 20) // Overlaid presentations of the same native tab.
         XCTAssertEqual(target.frameProvider(window), lessons.convert(lessons.bounds, to: window))
@@ -734,7 +735,7 @@ private struct IndependentTargetHost: UIViewControllerRepresentable {
             Text("Isolated cell")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.blue)
-                .spotlightTarget("island", in: controller, prepare: prepare)
+                .spotlightTarget(Target.island, in: controller, prepare: prepare)
         ))
     }
 

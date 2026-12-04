@@ -5,7 +5,8 @@ public struct SpotlightStep: Identifiable, Equatable {
     /// The sequence preserves explicit IDs and disambiguates repeated targets in declaration order.
     public internal(set) var id: AnyHashable
     let hasExplicitID: Bool
-    public let target: AnyHashable
+    var checkpointID: String? { id.base as? String }
+    public let target: any SpotlightTarget
     public let message: String?
     public let shape: SpotlightHighlightShape?
     public let highlightPadding: SpotlightHighlightPadding?
@@ -14,7 +15,7 @@ public struct SpotlightStep: Identifiable, Equatable {
     var onAdvance: (@MainActor () -> Void)? { advanceAction?.perform }
 
     /// The action runs when advancing from this step to another step in the same sequence.
-    public init<Target: Hashable>(
+    public init<Target: SpotlightTarget>(
         id: String? = nil,
         target: Target,
         message: String? = nil,
@@ -23,12 +24,19 @@ public struct SpotlightStep: Identifiable, Equatable {
         onAdvance: (@MainActor () -> Void)? = nil
     ) {
         hasExplicitID = id != nil
-        self.id = id.map(AnyHashable.init) ?? AnyHashable(target)
-        self.target = AnyHashable(target)
+        self.id = AnyHashable(id ?? target.spotlightID)
+        self.target = target
         self.message = message
         self.shape = shape
         self.highlightPadding = highlightPadding
         advanceAction = onAdvance.map(AdvanceAction.init)
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.hasExplicitID == rhs.hasExplicitID
+            && lhs.target.targetKey == rhs.target.targetKey && lhs.message == rhs.message
+            && lhs.shape == rhs.shape && lhs.highlightPadding == rhs.highlightPadding
+            && lhs.advanceAction == rhs.advanceAction
     }
 }
 

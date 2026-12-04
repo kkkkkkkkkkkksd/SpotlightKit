@@ -1,10 +1,13 @@
 import UIKit
 
 /// A native tab button identified by its unique, visible, localized title in the host window.
-public struct SpotlightTabItem: Hashable, Sendable {
+public struct SpotlightTabItem: SpotlightTarget, Sendable {
+    public let spotlightID: String
     private let title: String
 
-    public init(titled title: String) {
+    /// The ID stays the same when the visible tab title is translated.
+    public init(id: String, titled title: String) {
+        spotlightID = id
         self.title = title
     }
 

@@ -21,6 +21,7 @@ final class SpotlightUITests: XCTestCase {
     private func verifyOnboarding(style: String, disableAnimations: Bool = false) {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments.append("-ephemeralOnboarding")
         app.launch()
         app.buttons["SwiftUI"].tap()
         app.tabBars.buttons["Settings"].tap()
@@ -40,6 +41,7 @@ final class SpotlightUITests: XCTestCase {
     func testSkipDismissesAndEphemeralScenarioCanRestart() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments.append("-ephemeralOnboarding")
         app.launch()
         app.buttons["SwiftUI"].tap()
         let start = app.buttons["Start tour"]

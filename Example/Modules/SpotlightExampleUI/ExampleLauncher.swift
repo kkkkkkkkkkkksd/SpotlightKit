@@ -13,6 +13,7 @@ public struct ExampleLauncher: View {
                 List {
                     Button(L10n.swiftUI) { screen = .swiftUI }
                     Button(L10n.uiKit) { screen = .uiKit }
+                    Button(L10n.resetProgress, action: ExampleOnboardingStore.resetProgress)
                 }
                 .navigationTitle(L10n.appTitle)
             }

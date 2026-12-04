@@ -8,7 +8,7 @@ public extension UIView {
     /// Returns the same view so further configuration can be chained.
     /// Calling it again updates the registration, for example when configuring a reusable cell.
     @discardableResult
-    func spotlightTarget<Target: Hashable>(
+    func spotlightTarget<Target: SpotlightTarget>(
         _ target: Target,
         in controller: SpotlightController,
         shape: SpotlightHighlightShape? = nil,
@@ -20,7 +20,7 @@ public extension UIView {
 
     /// Uses the nearest ancestor view controller with an installed spotlight.
     @discardableResult
-    func spotlightTarget<Target: Hashable>(
+    func spotlightTarget<Target: SpotlightTarget>(
         _ target: Target,
         shape: SpotlightHighlightShape? = nil,
         highlightPadding: SpotlightHighlightPadding? = nil,
@@ -29,7 +29,7 @@ public extension UIView {
         markSpotlightTarget(target, controller: nil, shape: shape, highlightPadding: highlightPadding, prepare: prepare)
     }
 
-    private func markSpotlightTarget<Target: Hashable>(
+    private func markSpotlightTarget<Target: SpotlightTarget>(
         _ target: Target, controller: SpotlightController?, shape: SpotlightHighlightShape?,
         highlightPadding: SpotlightHighlightPadding?, prepare: (() -> Void)?
     ) -> Self {

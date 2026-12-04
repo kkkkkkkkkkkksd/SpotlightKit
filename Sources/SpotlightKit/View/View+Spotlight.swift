@@ -7,7 +7,7 @@ public extension View {
     /// Use `spotlightTarget(_:)` when the host already receives the anchor, as it does
     /// for the example’s toolbar button with `spotlight` on the enclosing `NavigationStack`.
     @MainActor
-    func spotlightTarget<Target: Hashable>(
+    func spotlightTarget<Target: SpotlightTarget>(
         _ target: Target,
         in controller: SpotlightController,
         shape: SpotlightHighlightShape? = nil,
@@ -22,7 +22,7 @@ public extension View {
     /// Marks a view for an ancestor with `.spotlight(...)`. Use this overload for ordinary SwiftUI targets.
     /// Several views with the same target are combined into a single cutout.
     @MainActor
-    func spotlightTarget<Target: Hashable>(
+    func spotlightTarget<Target: SpotlightTarget>(
         _ target: Target,
         shape: SpotlightHighlightShape? = nil,
         highlightPadding: SpotlightHighlightPadding? = nil,

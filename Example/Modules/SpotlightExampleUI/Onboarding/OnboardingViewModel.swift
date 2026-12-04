@@ -3,7 +3,7 @@ import SpotlightKit
 
 @MainActor
 final class OnboardingViewModel: ObservableObject {
-    @Spotlight(store: .ephemeral, behavior: .init(requiresVisibleScreen: true)) var onboarding
+    @Spotlight(store: ExampleOnboardingStore.store, behavior: .init(requiresVisibleScreen: true)) var onboarding
 
     @Published private(set) var result = ""
 

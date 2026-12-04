@@ -2,6 +2,7 @@ import Foundation
 
 /// Synchronous persistence hooks, invoked by the controller on the main actor.
 public struct SpotlightStore: Sendable {
+    public let checkpoints: SpotlightCheckpointStore?
     public let isCompleted: @MainActor @Sendable (String) -> Bool
     public let markCompleted: @MainActor @Sendable (String) -> Void
     public let isSkipped: @MainActor @Sendable (String) -> Bool
@@ -15,8 +16,10 @@ public struct SpotlightStore: Sendable {
         isSkipped: @escaping @MainActor @Sendable (String) -> Bool,
         markSkipped: @escaping @MainActor @Sendable (String) -> Void,
         isDisabled: @escaping @MainActor @Sendable () -> Bool = { false },
-        disable: @escaping @MainActor @Sendable () -> Void = {}
+        disable: @escaping @MainActor @Sendable () -> Void = {},
+        checkpoints: SpotlightCheckpointStore? = nil
     ) {
+        self.checkpoints = checkpoints
         self.isCompleted = isCompleted
         self.markCompleted = markCompleted
         self.isSkipped = isSkipped
@@ -32,6 +35,7 @@ public struct SpotlightStore: Sendable {
         let container = DefaultsContainer(value: defaults)
         let completedKey = namespace + ".completed"
         let skippedKey = namespace + ".skipped"
+        let checkpointKey = namespace + ".checkpoints"
         let disabledKey = namespace + ".disabled"
         let contains: @MainActor @Sendable (String, String) -> Bool = { id, key in
             container.value.stringArray(forKey: key)?.contains(id) ?? false
@@ -47,14 +51,26 @@ public struct SpotlightStore: Sendable {
             isSkipped: { contains($0, skippedKey) },
             markSkipped: { insert($0, skippedKey) },
             isDisabled: { container.value.bool(forKey: disabledKey) },
-            disable: { container.value.set(true, forKey: disabledKey) }
+            disable: { container.value.set(true, forKey: disabledKey) },
+            checkpoints: SpotlightCheckpointStore(
+                read: { container.value.dictionary(forKey: checkpointKey)?[$0] as? String },
+                write: { sequence, step in
+                    var values = container.value.dictionary(forKey: checkpointKey) ?? [:]
+                    values[sequence] = step
+                    container.value.set(values, forKey: checkpointKey)
+                }
+            )
         )
     }
 
     /// No persistence, useful for previews and QA.
     public static var ephemeral: SpotlightStore {
-        SpotlightStore(isCompleted: { _ in false }, markCompleted: { _ in },
-                       isSkipped: { _ in false }, markSkipped: { _ in })
+        let memory = MemoryCheckpoints()
+        return SpotlightStore(isCompleted: { _ in false }, markCompleted: { _ in },
+                       isSkipped: { _ in false }, markSkipped: { _ in },
+                       checkpoints: SpotlightCheckpointStore(
+                           read: { memory.steps[$0] }, write: { memory.steps[$0] = $1 }
+                       ))
     }
 }
 

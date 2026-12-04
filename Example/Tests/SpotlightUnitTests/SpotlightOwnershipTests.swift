@@ -89,8 +89,10 @@ final class SpotlightOwnershipTests: XCTestCase {
         XCTAssertFalse(model.spotlight.start(sequence("profile")))
     }
 
+    private enum Target: String, SpotlightTarget { case content }
+
     private func sequence(_ id: String) -> SpotlightSequence {
-        SpotlightSequence(id: id) { SpotlightStep(target: "target") }
+        SpotlightSequence(id: id) { SpotlightStep(target: Target.content) }
     }
 }
 

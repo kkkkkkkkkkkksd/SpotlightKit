@@ -100,7 +100,7 @@ import SpotlightKit
 
 @MainActor
 struct WorkspaceView: View {
-    enum Target: Hashable { case workspace, notes }
+    enum Target: String, SpotlightTarget { case workspace, notes }
 
     @Spotlight private var onboarding
 
@@ -185,7 +185,7 @@ To highlight a native SwiftUI or UIKit tab button, pass its visible localized ti
 
 ```swift
 SpotlightStep(
-    target: SpotlightTabItem(titled: ExampleTab.settings.title),
+    target: SpotlightTabItem(id: "settingsTab", titled: ExampleTab.settings.title),
     message: "Adjust the animation here."
 )
 ```
@@ -206,9 +206,40 @@ Declare these properties inside your View or ViewModel:
 @Spotlight(store: .userDefaults(namespace: "help")) var helpOnboarding
 ```
 
-The default store records the outcome of an entire `SpotlightSequence` by its `id` when it completes or is skipped. Individual steps and the current index live only in memory. If the app quits mid-sequence, the next accepted `start()` begins at the first step.
+With the default progress mode for a flat sequence, `.wholeSequence`, the store records the outcome of an entire `SpotlightSequence` by its `id` when it completes or is skipped. Individual steps and the current index live only in memory. If the app quits mid-sequence, the next accepted `start()` begins at the first step.
 
 A namespace isolates completion, skips, and global opt-out. An application update does not reset a scenario with the same namespace and ID. To intentionally show revised guidance again, change the scenario ID, for example `workspace.introduction.v2`.
+
+### Choose when a step is saved
+
+A step defaults to its target’s `spotlightID`. For a string-backed `SpotlightTarget` enum this is its `rawValue`. Use stable, distinct step IDs when saving progress. For two tips on the same view, pass `id:` to distinguish them.
+
+- `.onStepOpened` saves the step when its tip finishes appearing. After an interruption, the next start continues with the following step.
+- `.onStepAdvanced` saves the step on Next or Done. After an interruption, the open tip appears again.
+
+For multiple screens, group the steps into `SpotlightStage`s. Stages default to `.onStepAdvanced` and also accept `.onStepOpened`.
+
+```swift
+enum NotesTarget: String, SpotlightTarget { case filter, firstNote }
+
+let intro = SpotlightSequence(id: "workspace.intro") {
+    SpotlightStage(id: "home") {
+        SpotlightStep(target: SpotlightTabItem(id: "notesTab", titled: "Notes"))
+    }
+    SpotlightStage(id: "notes") {
+        SpotlightStep(target: NotesTarget.filter)
+        SpotlightStep(target: NotesTarget.firstNote)
+    }
+}
+
+// Home
+homeOnboarding.start(intro, stage: "home", onComplete: openNotes)
+
+// Notes
+notesOnboarding.start(intro, stage: "notes")
+```
+
+Each screen calls `start` when its data is ready. A stage starts only if it owns the next pending step. Skip ends the whole sequence. The stage’s `onComplete` runs after advancing from its last step and dismissing the overlay. Use `context.stepNumber` and `context.stepCount` for progress across all screens.
 
 ### Shape and animation
 
@@ -298,7 +329,7 @@ The [integration guide](Documentation/Guide.md) includes:
 - One controller belongs to one presentation host. Start when the app can present; competing sheets are not coordinated automatically.
 - Ordinary SwiftUI scrolling is supported. A custom or not-yet-created lazy target may need explicit preparation by the app.
 - A long tip can overlap the target when neither side has enough room. It remains scrollable inside the available safe area.
-- Identify a single native tab by its unique visible title with `SpotlightTabItem(titled:)`. For a navigation button, mark its view with `spotlightTarget`.
+- Identify a single native tab by its unique visible title with `SpotlightTabItem(id:titled:)`. For a navigation button, mark its view with `spotlightTarget`.
 - Persistence is local. Multi-device synchronization and account routing belong to the app.
 - No arbitrary `Shape` renderer, interaction-driven step completion, or automatic navigation between screens is provided yet.
 

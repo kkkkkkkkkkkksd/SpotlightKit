@@ -20,6 +20,9 @@ enum L10n {
     /// «SpotlightKit»
     static let appTitle = String(localized: "appTitle")
 
+    /// «Сбросить прогресс подсказок» / «Reset onboarding progress»
+    static let resetProgress = String(localized: "resetProgress")
+
     /// «Начать обзор» / «Start tour»
     static let startOnboarding = String(localized: "startOnboarding")
 
