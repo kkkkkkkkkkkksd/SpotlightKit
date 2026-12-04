@@ -5,6 +5,8 @@ Add frequently missed local conventions here. State where each applies, give a c
 Use the [commit message rules](../Documentation/COMMITS.md) for commit subjects and bodies.
 
 - Use `.spotlightTarget(id)` for SwiftUI targets under a common presentation host. Pass `in: onboarding` across independent hosting trees in the same window, for example a separately hosted UIKit cell.
+- For a screen that loads data, follow [Start after loading screen data](../README.md#start-after-loading-screen-data). Use `requiresVisibleScreen` for screen-owned flows and reuse the screen’s existing data and appearance events. Mark the target and let SpotlightKit measure and scroll. Add a viewport check only when the product requires waiting for manual scrolling. Verify a concrete container limitation before adding custom geometry or a layout delay.
+- For a new consumer flow, check the app’s existing scenarios, tip and style first, then compare the [example integration](../Example/Modules/SpotlightExampleUI/Onboarding). Derive eligibility and button behavior from the feature requirements.
 - Keep flow appearance on the owner. Applications can declare their own preset in an extension of SpotlightStyleToken and pass it as `.onboarding`. Persistence is a separate choice.
 - Prefer early exits for unmet preconditions and exhaustive switches for distinct alternatives. Keep a simple conditional when it expresses an optional action.
 - Prefer shallow model declarations. Keep view helpers private and group related helpers in a same-file extension when it makes the rendering path easier to follow.

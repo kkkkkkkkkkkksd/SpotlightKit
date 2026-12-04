@@ -12,7 +12,7 @@ public extension UIView {
         _ target: Target,
         in controller: SpotlightController,
         shape: SpotlightHighlightShape? = nil,
-        highlightPadding: CGFloat? = nil,
+        highlightPadding: SpotlightHighlightPadding? = nil,
         prepare: (() -> Void)? = nil
     ) -> Self {
         markSpotlightTarget(target, controller: controller, shape: shape, highlightPadding: highlightPadding, prepare: prepare)
@@ -23,7 +23,7 @@ public extension UIView {
     func spotlightTarget<Target: Hashable>(
         _ target: Target,
         shape: SpotlightHighlightShape? = nil,
-        highlightPadding: CGFloat? = nil,
+        highlightPadding: SpotlightHighlightPadding? = nil,
         prepare: (() -> Void)? = nil
     ) -> Self {
         markSpotlightTarget(target, controller: nil, shape: shape, highlightPadding: highlightPadding, prepare: prepare)
@@ -31,7 +31,7 @@ public extension UIView {
 
     private func markSpotlightTarget<Target: Hashable>(
         _ target: Target, controller: SpotlightController?, shape: SpotlightHighlightShape?,
-        highlightPadding: CGFloat?, prepare: (() -> Void)?
+        highlightPadding: SpotlightHighlightPadding?, prepare: (() -> Void)?
     ) -> Self {
         let probe: UIKitTargetProbe
         if let existing = subviews.first(where: { $0 is UIKitTargetProbe }) as? UIKitTargetProbe {

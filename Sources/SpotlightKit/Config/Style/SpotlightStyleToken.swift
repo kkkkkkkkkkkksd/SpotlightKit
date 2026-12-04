@@ -8,7 +8,7 @@ public struct SpotlightStyleToken: Equatable, Sendable {
     /// Applies to DefaultSpotlightTip. Custom tip views own their appearance.
     public var tip: SpotlightTipStyle
     public var shape: SpotlightHighlightShape
-    public var highlightPadding: CGFloat
+    public var highlightPadding: SpotlightHighlightPadding
     public var tipPlacement: SpotlightTipPlacement
     public var tipSpacing: CGFloat
     public var tipHorizontalMargin: CGFloat
@@ -21,7 +21,7 @@ public struct SpotlightStyleToken: Equatable, Sendable {
         motion: SpotlightMotion = .init(),
         tip: SpotlightTipStyle = .init(),
         shape: SpotlightHighlightShape = .capsule,
-        highlightPadding: CGFloat = 8,
+        highlightPadding: SpotlightHighlightPadding = 8,
         tipPlacement: SpotlightTipPlacement = .automatic,
         tipSpacing: CGFloat = 12,
         tipHorizontalMargin: CGFloat = 16,

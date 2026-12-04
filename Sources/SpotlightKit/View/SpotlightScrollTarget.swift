@@ -71,7 +71,7 @@ private extension UIScrollView {
 struct SpotlightTargetModifier: ViewModifier {
     let target: AnyHashable
     let shape: SpotlightHighlightShape?
-    let highlightPadding: CGFloat?
+    let highlightPadding: SpotlightHighlightPadding?
     let prepare: (() -> Void)?
     @State private var scrollTarget = SpotlightScrollTarget()
 

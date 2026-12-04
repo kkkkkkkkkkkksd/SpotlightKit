@@ -3,7 +3,7 @@ import SpotlightKit
 
 @MainActor
 final class OnboardingViewModel: ObservableObject {
-    @Spotlight(store: .ephemeral) var onboarding
+    @Spotlight(store: .ephemeral, behavior: .init(requiresVisibleScreen: true)) var onboarding
 
     @Published private(set) var result = ""
 
@@ -17,6 +17,7 @@ final class OnboardingViewModel: ObservableObject {
         let analytics = AppAnalytics.shared
         let started = onboarding.start(
             sequence,
+            delay: 0.5,
             onEvent: { event in
                 switch event {
                 case .opened(let step):

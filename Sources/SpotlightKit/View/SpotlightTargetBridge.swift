@@ -6,7 +6,7 @@ struct SpotlightTargetBridge: UIViewRepresentable {
     let target: AnyHashable
     let controller: SpotlightController
     let shape: SpotlightHighlightShape?
-    let highlightPadding: CGFloat?
+    let highlightPadding: SpotlightHighlightPadding?
     let prepare: (() -> Void)?
 
     func makeUIView(context: Context) -> SpotlightTargetProbe { SpotlightTargetProbe() }
@@ -36,7 +36,7 @@ class SpotlightTargetProbe: UIView {
     weak var controller: SpotlightController?
     var target: AnyHashable = ""
     var shape: SpotlightHighlightShape?
-    var highlightPadding: CGFloat?
+    var highlightPadding: SpotlightHighlightPadding?
     var prepare: (() -> Void)?
     var pendingUpdate: Task<Void, Never>?
 
@@ -52,7 +52,7 @@ class SpotlightTargetProbe: UIView {
         target: AnyHashable,
         controller: SpotlightController?,
         shape: SpotlightHighlightShape?,
-        highlightPadding: CGFloat?,
+        highlightPadding: SpotlightHighlightPadding?,
         prepare: (() -> Void)?
     ) {
         configuredController = controller
@@ -108,7 +108,7 @@ struct SpotlightBridgedTarget {
     weak var view: SpotlightTargetProbe?
     let target: AnyHashable
     let shape: SpotlightHighlightShape?
-    let highlightPadding: CGFloat?
+    let highlightPadding: SpotlightHighlightPadding?
     let windowID: ObjectIdentifier
     let frame: CGRect
 

@@ -74,6 +74,79 @@ final class SpotlightControllerTests: XCTestCase {
         }
     }
 
+    func testUnrepresentableDelayIsRejectedWithoutReservingController() {
+        let controller = SpotlightController(store: .ephemeral)
+        let flow = sequence()
+        for delay in [Double.nan, .infinity, .greatestFiniteMagnitude] {
+            XCTAssertFalse(controller.start(flow, delay: delay))
+        }
+        XCTAssertTrue(controller.start(flow))
+    }
+
+    func testZeroDelayOverridesConfiguredPause() {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(startDelay: 10))
+        let flow = sequence()
+        XCTAssertTrue(controller.start(flow, delay: 0))
+        XCTAssertEqual(controller.currentStep?.id, flow.steps.first?.id)
+    }
+
+    func testConfiguredDelayWaitsBeforePreparingFirstStep() async throws {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(startDelay: 0.05))
+        let flow = sequence()
+        XCTAssertTrue(controller.start(flow))
+        XCTAssertNil(controller.currentStep)
+        XCTAssertFalse(controller.start(flow))
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(controller.currentStep?.id, flow.steps.first?.id)
+    }
+
+    func testScreenCanAppearDuringDelayBeforeTargetIsReady() async throws {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true, startDelay: 0.05))
+        let flow = sequence()
+        XCTAssertTrue(controller.start(flow))
+        controller.screenDidAppear()
+        XCTAssertNil(controller.currentStep)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(controller.currentStep?.id, flow.steps.first?.id)
+        controller.targetPreparationDidComplete(token: controller.stepToken)
+        XCTAssertFalse(controller.isPresented)
+        controller.updateTarget(target, token: controller.stepToken)
+        XCTAssertTrue(controller.isPresented)
+    }
+
+    func testDelayedStartWithHiddenScreenFinishesWithoutOpening() async throws {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true))
+        let flow = sequence()
+        var outcomes: [SpotlightFinishReason] = []
+        XCTAssertTrue(controller.start(flow, delay: 0.05, onEvent: { _ in
+            XCTFail("No step should open on a hidden screen")
+        }, onFinish: { outcomes.append($0) }))
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(outcomes, [.cancelled])
+        XCTAssertNil(controller.currentStep)
+        controller.screenDidAppear()
+        XCTAssertTrue(controller.start(flow))
+    }
+
+    func testLeavingDuringDelayCancelsWithoutOpeningOrBlockingNextStart() async throws {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true))
+        let flow = sequence()
+        var outcomes: [SpotlightFinishReason] = []
+        controller.screenDidAppear()
+        XCTAssertTrue(controller.start(flow, delay: 0.05, onEvent: { _ in
+            XCTFail("No step should open or close during the pause")
+        }, onFinish: { outcomes.append($0) }))
+        controller.screenDidDisappear()
+        XCTAssertEqual(outcomes, [.cancelled])
+        XCTAssertFalse(controller.start(flow, delay: 0))
+        controller.screenDidAppear()
+        XCTAssertTrue(controller.start(sequence("next")))
+        let token = controller.stepToken
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(controller.stepToken, token)
+        XCTAssertEqual(outcomes, [.cancelled])
+    }
+
     func testStartWaitsForTargetInsteadOfPresentingWholeScreen() {
         let controller = SpotlightController(store: .ephemeral)
         XCTAssertTrue(controller.start(sequence()))

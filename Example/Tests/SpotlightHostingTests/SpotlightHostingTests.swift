@@ -7,6 +7,89 @@ import SwiftUI
 final class SpotlightHostingTests: XCTestCase {
     private enum Target: Hashable { case first, second, native }
 
+    func testSwiftUITabRejectsLateStartAndCanRetryOnAppearance() async {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true))
+        let sequence = SpotlightSequence(id: "load") { SpotlightStep(target: Target.first) }
+        let cancelled = expectation(description: "Leaving Home cancels pending target preparation")
+        let homeAppeared = expectation(description: "Home appeared")
+        let settingsAppeared = expectation(description: "Settings appeared")
+        let returned = expectation(description: "Home can retry from onAppear")
+        var appearances = 0
+
+        func tabs(selected: Int) -> some View {
+            TabView(selection: .constant(selected)) {
+                Text("Home")
+                    .spotlight(controller)
+                    .onAppear {
+                        appearances += 1
+                        XCTAssertFalse(controller.isActive)
+                        XCTAssertTrue(controller.start(sequence, onFinish: { reason in
+                            if appearances == 1 {
+                                XCTAssertEqual(reason, .cancelled)
+                                cancelled.fulfill()
+                            }
+                        }))
+                        (appearances == 1 ? homeAppeared : returned).fulfill()
+                    }
+                    .tabItem { Text("Home") }.tag(0)
+                Text("Settings")
+                    .onAppear { settingsAppeared.fulfill() }
+                    .tabItem { Text("Settings") }.tag(1)
+            }
+        }
+
+        XCTAssertFalse(controller.start(sequence))
+        let window = makeWindow()
+        let host = UIHostingController(rootView: tabs(selected: 0))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await fulfillment(of: [homeAppeared], timeout: 5)
+        host.rootView = tabs(selected: 1)
+        await fulfillment(of: [settingsAppeared, cancelled], timeout: 5)
+        XCTAssertFalse(controller.start(sequence))
+        host.rootView = tabs(selected: 0)
+        await fulfillment(of: [returned], timeout: 5)
+        controller.cancel()
+    }
+
+    func testUIKitTabRejectsLateStartAndCanRetryOnAppearance() async {
+        let controller = SpotlightController(store: .ephemeral, behavior: .init(requiresVisibleScreen: true))
+        let sequence = SpotlightSequence(id: "load") { SpotlightStep(target: Target.native) }
+        let home = AppearanceObserver()
+        home.spotlight(controller)
+        let appeared = expectation(description: "Home reached viewDidAppear")
+        let cancelled = expectation(description: "Hidden Home cancels pending target preparation")
+        home.onAppear = {
+            XCTAssertTrue(controller.start(sequence, onFinish: { reason in
+                XCTAssertEqual(reason, .cancelled)
+                cancelled.fulfill()
+            }))
+            appeared.fulfill()
+        }
+        let tabs = UITabBarController()
+        tabs.viewControllers = [home, UIViewController()]
+        XCTAssertFalse(controller.start(sequence))
+        let window = makeWindow()
+        window.rootViewController = tabs
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await fulfillment(of: [appeared], timeout: 5)
+
+        tabs.selectedIndex = 1
+        await fulfillment(of: [cancelled], timeout: 5)
+        XCTAssertFalse(controller.start(sequence))
+        let returned = expectation(description: "Home can retry from viewDidAppear")
+        home.onAppear = {
+            XCTAssertFalse(controller.isActive)
+            XCTAssertTrue(controller.start(sequence))
+            returned.fulfill()
+        }
+        tabs.selectedIndex = 0
+        await fulfillment(of: [returned], timeout: 5)
+        controller.cancel()
+    }
+
     func testAutomaticScrollReturnsAtFinalPosition() async throws {
         let window = makeWindow()
         let host = UIViewController()
@@ -607,6 +690,15 @@ final class SpotlightHostingTests: XCTestCase {
             return UIWindow(windowScene: scene)
         }
         return UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+    }
+}
+
+private final class AppearanceObserver: UIViewController {
+    var onAppear: (() -> Void)?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        onAppear?()
     }
 }
 

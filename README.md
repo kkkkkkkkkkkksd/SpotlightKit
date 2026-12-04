@@ -137,6 +137,25 @@ That is the integration: **one owner, target markers, one presentation host**. `
 
 Steps run in declaration order. To explain the same element twice, use the same `target` in both steps. Supply an explicit step `id` only when your app needs a stable name, for example in analytics.
 
+### Start after loading screen data
+
+Install `.spotlight(onboarding)` on the screen that owns the flow. With `requiresVisibleScreen`, visibility is checked when the start delay ends, or immediately for a zero delay. Call the same method after updating the data and when the screen appears with cached data. A rejected request returns `false`; returning to the screen requires a fresh call. In SwiftUI, attach `.onAppear` after `.spotlight(onboarding)`; in UIKit, retry from `viewDidAppear`.
+
+Set `SpotlightBehavior(startDelay: 0.5)` for a half-second pause before the first step of each sequence. The library default is zero seconds. Use `start(sequence, delay: 0)` to override the configured pause for one run. A delayed start returns `true` when scheduled, even if the host is still mounting. If visibility is required and the screen is hidden at the deadline, the request finishes with `.cancelled`. Target preparation and measurement start after this check. Calling `cancel()` or leaving the screen during the pause finishes it with `.cancelled` without recording progress.
+
+```swift
+@Spotlight(behavior: .init(requiresVisibleScreen: true)) var onboarding
+
+private func startOnboardingIfNeeded() {
+    guard content?.showsQuickNotes == true else { return }
+    onboarding.start(AppOnboarding.home)
+}
+```
+
+Here `content?.showsQuickNotes` represents an app-specific eligibility rule. Put the marker on the actual view with `.spotlightTarget(...)`. In a standard SwiftUI scroll view, SpotlightKit resolves the bounds and scrolls to the target, even when it starts below the fold. A custom container or a row that has yet to be created may need [scroll preparation](Documentation/Guide.md#custom-scrolling-and-hosting-boundaries).
+
+When several screens share a design, keep the sequences in [AppOnboarding](Example/Modules/SpotlightExampleUI/Onboarding/AppOnboarding.swift) and reuse one app-level tip and style preset. For a button-only flow, set `advancesOnBackgroundTap` to `false` in the shared behavior preset.
+
 ### Mark a SwiftUI target
 
 Use `.spotlightTarget(id)` on the view. The owner calls `onboarding.start(...)`, and `.spotlight(onboarding)` on a common ancestor receives the marked view’s bounds. This also works for the cards and toolbar button in the tabbed example.
@@ -145,7 +164,7 @@ Use `.spotlightTarget(id, in: onboarding)` when the target lives in a separate S
 
 ### Mark a UIKit target
 
-On `main` after version `0.0.1`, a `UIViewController` can host onboarding. The Home controller installs it in `viewDidLoad()` after `super.viewDidLoad()`.
+A `UIViewController` can host onboarding. The Home controller installs it in `viewDidLoad()` after `super.viewDidLoad()`.
 
 ```swift
 spotlight(viewModel.onboarding, tip: { OnboardingTip(context: $0) })
@@ -173,7 +192,7 @@ SpotlightStep(
 
 If Next should open the screen for the following step, pass `onAdvance: openNextScreen` to the current step. This action runs only when advancing to another step.
 
-On `main` after `0.0.1`, the `.leaving` event for `advance()` reports `.advanced` on every step, including Done. An explicit `finish()` reports `.finishRequested`. Both finishing paths deliver `.completed` to `onFinish`.
+The `.leaving` event for `advance()` reports `.advanced` on every step, including Done. An explicit `finish()` reports `.finishRequested`. Both finishing paths deliver `.completed` to `onFinish`.
 
 ## Make it yours
 
@@ -186,6 +205,8 @@ Declare these properties inside your View or ViewModel:
 @Spotlight(store: .ephemeral) var previewOnboarding             // Replay freely
 @Spotlight(store: .userDefaults(namespace: "help")) var helpOnboarding
 ```
+
+The default store records the outcome of an entire `SpotlightSequence` by its `id` when it completes or is skipped. Individual steps and the current index live only in memory. If the app quits mid-sequence, the next accepted `start()` begins at the first step.
 
 A namespace isolates completion, skips, and global opt-out. An application update does not reset a scenario with the same namespace and ID. To intentionally show revised guidance again, change the scenario ID, for example `workspace.introduction.v2`.
 
@@ -227,7 +248,7 @@ ContentView()
 
 Choose `.move`, `.fade`, or `.scale` for the cutout. Motion configures tip, cutout, and automatic-scroll durations, plus a shared easing curve. UIKit owns the full-screen cross-dissolve timing; SpotlightKit does not replace it with a custom animator. Set `motion: .none` to disable animations; Reduce Motion is respected automatically.
 
-Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:)`. Step overrides take precedence over target settings, then owner defaults. Positive `highlightPadding` expands the cutout on each side. Change `onboarding.style` before starting a tour; an active tour keeps its original token until dismissal.
+Supported shapes are `.circle`, `.capsule`, and `.roundedRectangle(cornerRadius:)`. Step overrides take precedence over target settings, then owner defaults. Use `highlightPadding: 9` for all edges, `.init(horizontal: 8, vertical: 4)` for the axes, or `.init(bottom: 10)` for one edge. Omitted edges are zero. Wrap a computed `CGFloat` with `.init(value)`. Change `onboarding.style` before starting a tour; an active tour keeps its original token until dismissal.
 
 ### Your own tip
 

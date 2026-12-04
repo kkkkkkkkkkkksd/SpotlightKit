@@ -16,8 +16,10 @@ public final class SpotlightController: ObservableObject {
 
     private var sequence: SpotlightSequence?
     private var revealed = false
+    private var screenVisible = false
     private var presentationVisible = false
     private var awaitsDismissal = false
+    private var pendingStart: Task<Void, Never>?
     private var pendingCompletion: (() -> Void)?
     private var onEvent: ((SpotlightEvent) -> Void)?
     private var onFinish: ((SpotlightFinishReason) -> Void)?
@@ -47,24 +49,39 @@ public final class SpotlightController: ObservableObject {
     public var isLastStep: Bool { currentIndex == stepCount - 1 }
     var presentationStyle: SpotlightStyleToken { activeStyle ?? style }
 
-    /// Returns false for an active/dismissing host, persisted or invalid sequences.
+    /// A positive delay reserves the host. Once it elapses, the controller checks screen
+    /// visibility before preparing the target. An accepted request that cannot start
+    /// finishes with .cancelled. Zero delay checks visibility immediately.
     @discardableResult
     public func start(
         _ sequence: SpotlightSequence,
+        delay: Double? = nil,
         onEvent: ((SpotlightEvent) -> Void)? = nil,
         onFinish: ((SpotlightFinishReason) -> Void)? = nil
     ) -> Bool {
-        guard !isActive, !awaitsDismissal, !sequence.steps.isEmpty,
+        let delay = delay ?? behavior.startDelay
+        guard delay.isFinite, delay < Double(Int64.max),
+              pendingStart == nil, !isActive, !awaitsDismissal, !sequence.steps.isEmpty,
+              delay > 0 || canStartOnScreen,
               Set(sequence.steps.map(\.id)).count == sequence.steps.count,
-              !store.isCompleted(sequence.id), !store.isSkipped(sequence.id), !store.isDisabled() else {
+              canShow(sequence) else {
             return false
         }
-        self.sequence = sequence
-        activeStyle = style
-        self.onEvent = onEvent
         self.onFinish = onFinish
-        currentIndex = 0
-        activate(sequence.steps[0])
+        if delay > 0 {
+            pendingStart = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                guard canStartOnScreen, canShow(sequence) else {
+                    cancel()
+                    return
+                }
+                pendingStart = nil
+                begin(sequence, onEvent: onEvent)
+            }
+        } else {
+            begin(sequence, onEvent: onEvent)
+        }
         return true
     }
 
@@ -73,7 +90,17 @@ public final class SpotlightController: ObservableObject {
     }
 
     public func finish() { end(.finishRequested) }
-    public func cancel() { end(.cancelled) }
+    public func cancel() {
+        guard let pendingStart else {
+            end(.cancelled)
+            return
+        }
+        pendingStart.cancel()
+        self.pendingStart = nil
+        let completion = onFinish
+        onFinish = nil
+        completion?(.cancelled)
+    }
 
     public func skip() {
         guard isSkippable else { return }
@@ -83,7 +110,7 @@ public final class SpotlightController: ObservableObject {
     public func setExternalTarget<Target: Hashable>(
         _ id: Target,
         shape: SpotlightHighlightShape? = nil,
-        highlightPadding: CGFloat? = nil,
+        highlightPadding: SpotlightHighlightPadding? = nil,
         frameProvider: @escaping (UIWindow) -> CGRect?
     ) {
         externalTargets[AnyHashable(id)] = SpotlightExternalTarget(
@@ -149,6 +176,15 @@ public final class SpotlightController: ObservableObject {
         }
     }
 
+    func screenDidAppear() { screenVisible = true }
+
+    func screenDidDisappear() {
+        screenVisible = false
+        // The overlay can hide its own source after UIKit begins presenting it.
+        let isShowingOverlay = behavior.requiresVisibleScreen ? presentationVisible : isPresented
+        if !isShowingOverlay { cancel() }
+    }
+
     func presentationDidAppear() { presentationVisible = true }
 
     func presentationDidFinishAppearing() {
@@ -166,6 +202,20 @@ public final class SpotlightController: ObservableObject {
         let completion = pendingCompletion
         pendingCompletion = nil
         completion?()
+    }
+
+    private var canStartOnScreen: Bool { !behavior.requiresVisibleScreen || screenVisible }
+
+    private func canShow(_ sequence: SpotlightSequence) -> Bool {
+        !store.isCompleted(sequence.id) && !store.isSkipped(sequence.id) && !store.isDisabled()
+    }
+
+    private func begin(_ sequence: SpotlightSequence, onEvent: ((SpotlightEvent) -> Void)?) {
+        self.sequence = sequence
+        self.onEvent = onEvent
+        activeStyle = style
+        currentIndex = 0
+        activate(sequence.steps[0])
     }
 
     private func activate(_ step: SpotlightStep) {

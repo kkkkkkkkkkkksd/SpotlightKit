@@ -3,7 +3,7 @@ import SwiftUI
 struct SpotlightAnchor {
     let anchor: Anchor<CGRect>
     let shape: SpotlightHighlightShape?
-    let highlightPadding: CGFloat?
+    let highlightPadding: SpotlightHighlightPadding?
     /// Optional bridge for a custom scroll container, invoked once per step.
     let prepare: (() -> Void)?
     var scrollTarget: SpotlightScrollTarget? = nil

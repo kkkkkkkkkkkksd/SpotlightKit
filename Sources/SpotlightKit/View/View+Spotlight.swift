@@ -11,7 +11,7 @@ public extension View {
         _ target: Target,
         in controller: SpotlightController,
         shape: SpotlightHighlightShape? = nil,
-        highlightPadding: CGFloat? = nil,
+        highlightPadding: SpotlightHighlightPadding? = nil,
         prepare: (() -> Void)? = nil
     ) -> some View {
         background(SpotlightTargetBridge(
@@ -25,7 +25,7 @@ public extension View {
     func spotlightTarget<Target: Hashable>(
         _ target: Target,
         shape: SpotlightHighlightShape? = nil,
-        highlightPadding: CGFloat? = nil,
+        highlightPadding: SpotlightHighlightPadding? = nil,
         prepare: (() -> Void)? = nil
     ) -> some View {
         modifier(SpotlightTargetModifier(target: AnyHashable(target), shape: shape, highlightPadding: highlightPadding, prepare: prepare))

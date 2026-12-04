@@ -38,6 +38,23 @@ final class SpotlightLayoutTests: XCTestCase {
         XCTAssertEqual(result.height, 180)
     }
 
+    func testHighlightPaddingUsesOnlySpecifiedEdges() {
+        let rect = CGRect(x: 20, y: 30, width: 74, height: 48)
+        func frame(_ padding: SpotlightHighlightPadding, direction: LayoutDirection = .leftToRight) -> CGRect? {
+            SpotlightLayout.target(rect: rect, shape: .capsule, highlightPadding: padding, layoutDirection: direction)?.frame
+        }
+        XCTAssertEqual(frame(.init(bottom: 10)), CGRect(x: 20, y: 30, width: 74, height: 58))
+        XCTAssertEqual(frame(.init(horizontal: 4, vertical: 2)), CGRect(x: 16, y: 28, width: 82, height: 52))
+        XCTAssertEqual(frame(.init(horizontal: 3)), rect.insetBy(dx: -3, dy: 0))
+        XCTAssertEqual(frame(.init(vertical: 5)), rect.insetBy(dx: 0, dy: -5))
+        XCTAssertEqual(frame(2.5), rect.insetBy(dx: -2.5, dy: -2.5))
+        let padding = SpotlightHighlightPadding(top: -2, leading: 3, bottom: 1, trailing: 7)
+        XCTAssertEqual(frame(padding), CGRect(x: 17, y: 32, width: 84, height: 47))
+        XCTAssertEqual(frame(padding, direction: .rightToLeft), CGRect(x: 13, y: 32, width: 84, height: 47))
+        XCTAssertNil(frame(.init(bottom: -49)))
+        XCTAssertNil(frame(.init(top: .nan)))
+    }
+
     func testInvalidOrInvisibleTargetNeverBecomesFullscreenFallback() {
         XCTAssertNil(SpotlightLayout.target(rect: .null, shape: .capsule, highlightPadding: 8))
         XCTAssertNil(SpotlightLayout.target(rect: .zero, shape: .circle, highlightPadding: 8))

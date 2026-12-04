@@ -27,6 +27,14 @@ For dependency injection, instantiate `SpotlightController(style:store:behavior:
 
 Store and behavior are fixed for the owner's lifetime. Passing different initializer arguments during a redraw of the same View does not replace its existing controller. Create a new owner or change the View identity to change the account or persistence scope. Change the existing controller's `style` to configure the next onboarding sequence. One controller must not be shared by independent presentation hosts.
 
+### Screen visibility
+
+Set `SpotlightBehavior(requiresVisibleScreen: true)` to require a visible host before target preparation. Apply `.spotlight` to the SwiftUI screen or install it on the owning UIKit view controller. A host on a tab container tracks the container’s lifetime. Visibility follows screen appearance and disappearance. It does not measure the highlighted view’s position or decide whether the app’s data is ready.
+
+With visibility required, a zero-delay start on a hidden host returns `false` immediately. A delayed request can be scheduled before appearance. At the deadline a hidden screen finishes the attempt with `.cancelled`, while a visible screen begins target preparation. Leaving while an accepted start is still preparing cancels that attempt. Retry from the screen’s appearance callback when data is already available. With the default value of `false`, a controller can still accept a start before the host appears.
+
+Attach the host outside the loading/content switch. After loading, call `onboarding.start(sequence)` to use `behavior.startDelay` (seconds), or pass `delay: 0.5` to override it for one run. The pause starts after acceptance, before target preparation. A second start during the pause returns `false`.
+
 ## Define scenarios and targets
 
 Use a stable string for a scenario ID and any `Hashable` value for a target. Enum cases are usually the clearest choice:
@@ -89,7 +97,7 @@ extension SpotlightStyleToken {
 | `backdrop.color`, `backdrop.opacity` | Black, `0.7` |
 | `shape`, `highlightPadding` | Capsule, `8` points per side |
 | `tipPlacement` | Automatic |
-| `tipSpacing` | `12` points |
+| `tipSpacing` | `12` points from the padded cutout to the tip when there is room |
 | `tipHorizontalMargin` | `16` points |
 | `tipInsets` | Zero |
 | `motion` | Ease in/out, `0.25` seconds per library-owned phase |
@@ -241,7 +249,7 @@ Install `spotlight(onboarding)` once in the owning view controller’s `viewDidL
 Mark a native view directly. The method returns the same view and tracks it as it attaches to or leaves the host window:
 
 ```swift
-searchView.spotlightTarget(WorkspaceTarget.search, highlightPadding: 6)
+searchView.spotlightTarget(WorkspaceTarget.search, highlightPadding: .init(horizontal: 6, vertical: 3))
 ```
 
 A marked view finds the nearest host in its view hierarchy. Use `spotlightTarget(_:in:)` to specify another owner explicitly in the same window. Several marked views can share one target to form a single highlight. Marking the same UIKit view again updates its target and options. When supplying a `prepare` closure that references the view or its owner, capture it weakly.
@@ -266,6 +274,8 @@ Registration and removal are observed. SwiftUI target registrations take priorit
 let store = SpotlightStore.userDefaults(namespace: "workspace.help")
 let controller = SpotlightController(store: store)
 ```
+
+The built-in store records completion or skip for the entire `SpotlightSequence.id`. Starting a sequence, opening a step and advancing between steps do not write a checkpoint. Cancellation and a sequence ending with `.targetUnavailable` leave the stored outcome unchanged. An interrupted sequence starts at index zero on its next accepted run. Apps that need to remember the first display of a screen can record their own stage in `onEvent` when the first step emits `.opened`.
 
 A namespace isolates all stored progress and global opt-out. Reusing it intentionally shares progress between controllers. Internal key names are not part of the public API.
 

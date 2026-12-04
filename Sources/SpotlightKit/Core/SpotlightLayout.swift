@@ -2,11 +2,20 @@ import SwiftUI
 
 /// Pure geometry used by the renderer and covered by boundary tests.
 enum SpotlightLayout {
-    static func target(rect: CGRect, shape: SpotlightHighlightShape, highlightPadding: CGFloat) -> SpotlightResolvedTarget? {
-        guard rect.width > 0, rect.height > 0,
-              [rect.minX, rect.minY, rect.width, rect.height, highlightPadding].allSatisfy(\.isFinite) else { return nil }
-        let padded = rect.insetBy(dx: -highlightPadding, dy: -highlightPadding)
-        guard padded.width > 0, padded.height > 0 else { return nil }
+    static func target(
+        rect: CGRect, shape: SpotlightHighlightShape, highlightPadding: SpotlightHighlightPadding,
+        layoutDirection: LayoutDirection = .leftToRight
+    ) -> SpotlightResolvedTarget? {
+        guard rect.size.width > 0, rect.size.height > 0 else { return nil }
+        let left = layoutDirection == .leftToRight ? highlightPadding.leading : highlightPadding.trailing
+        let padded = CGRect(
+            x: rect.minX - left,
+            y: rect.minY - highlightPadding.top,
+            width: rect.width + highlightPadding.leading + highlightPadding.trailing,
+            height: rect.height + highlightPadding.top + highlightPadding.bottom
+        )
+        guard padded.size.width > 0, padded.size.height > 0,
+              [padded.minX, padded.minY, padded.maxX, padded.maxY].allSatisfy(\.isFinite) else { return nil }
         switch shape {
         case .circle:
             let circle = padded.boundingCircle()

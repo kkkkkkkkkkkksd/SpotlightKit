@@ -4,6 +4,10 @@ public struct SpotlightBehavior: Sendable {
     public enum SkipScope: Sendable { case sequence, allSequences }
     public enum MissingTarget: Sendable { case cancel, skipStep }
 
+    /// Require a visible host before preparing the first target, after any start delay.
+    public var requiresVisibleScreen: Bool
+    /// Default pause in seconds before the first step of each sequence.
+    public var startDelay: Double
     public var scrollsToTarget: Bool
     public var advancesOnBackgroundTap: Bool
     public var skipScope: SkipScope
@@ -16,8 +20,12 @@ public struct SpotlightBehavior: Sendable {
         advancesOnBackgroundTap: Bool = true,
         skipScope: SkipScope = .sequence,
         missingTarget: MissingTarget = .cancel,
-        targetTimeout: Duration = .seconds(5)
+        targetTimeout: Duration = .seconds(5),
+        requiresVisibleScreen: Bool = false,
+        startDelay: Double = 0
     ) {
+        self.startDelay = startDelay
+        self.requiresVisibleScreen = requiresVisibleScreen
         self.scrollsToTarget = scrollsToTarget
         self.advancesOnBackgroundTap = advancesOnBackgroundTap
         self.skipScope = skipScope

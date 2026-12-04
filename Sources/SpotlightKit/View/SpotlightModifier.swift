@@ -42,11 +42,9 @@ struct SpotlightModifier<Tip: View, Overlay: View>: ViewModifier {
                             .environment(\.colorScheme, colorScheme)
                     }
                 }
-                .onDisappear {
-                    // Presenting the cover can hide its source. Only cancel when no cover owns the flow.
-                    if !controller.isPresented { controller.cancel() }
-                }
         }
+        .onAppear { controller.screenDidAppear() }
+        .onDisappear { controller.screenDidDisappear() }
     }
 }
 
@@ -104,7 +102,7 @@ private extension SpotlightModifier {
         }
         let frame: CGRect
         let shape: SpotlightHighlightShape
-        let highlightPadding: CGFloat
+        let highlightPadding: SpotlightHighlightPadding
         if !anchors.isEmpty || !bridged.isEmpty {
             frame = swiftUIFrame.union(bridgedFrame)
             shape = step.shape ?? anchors.first?.shape ?? bridged.first?.shape ?? style.shape
@@ -114,7 +112,7 @@ private extension SpotlightModifier {
             shape = step.shape ?? external.shape ?? style.shape
             highlightPadding = step.highlightPadding ?? external.highlightPadding ?? style.highlightPadding
         } else { return nil }
-        return SpotlightLayout.target(rect: frame, shape: shape, highlightPadding: highlightPadding)
+        return SpotlightLayout.target(rect: frame, shape: shape, highlightPadding: highlightPadding, layoutDirection: layoutDirection)
     }
 }
 
