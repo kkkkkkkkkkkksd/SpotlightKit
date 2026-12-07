@@ -59,13 +59,13 @@ SwiftUI-пример на iPhone 17e с iOS 26.5. По кнопке «Готов
 
 ## Установка
 
-Подключите SpotlightKit 0.0.1 через Xcode или Swift Package Manager.
+Подключите SpotlightKit 0.0.2 через Xcode или Swift Package Manager.
 
 ### Через Xcode
 
 1. Выберите **File → Add Package Dependencies…**.
 2. Введите `https://github.com/kkkkkkkkkkkksd/SpotlightKit.git`.
-3. Выберите **Exact Version** и укажите `0.0.1`.
+3. Выберите **Exact Version** и укажите `0.0.2`.
 4. Добавьте продукт **SpotlightKit** в каждый таргет, который его импортирует.
 
 ### Через Package.swift
@@ -75,7 +75,7 @@ SwiftUI-пример на iPhone 17e с iOS 26.5. По кнопке «Готов
 dependencies: [
     .package(
         url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git",
-        exact: "0.0.1"
+        exact: "0.0.2"
     )
 ],
 targets: [
@@ -369,7 +369,7 @@ xcodebuild test -project Example/SpotlightExample.xcodeproj \
 
 При подготовке изменений сверяйтесь с [правилами оформления коммитов (EN)](Documentation/COMMITS.md).
 
-Версию пакета обозначает семантический Git-тег, например `0.0.1`. У сценария свой ID, например `workspace.introduction.v1`, поэтому обновление версии библиотеки само по себе не запускает онбординг повторно.
+Версию пакета обозначает семантический Git-тег, например `0.0.2`. У сценария свой ID, например `workspace.introduction.v1`, поэтому обновление версии библиотеки само по себе не запускает онбординг повторно.
 
 Структура репозитория, команды для тегов и порядок выпуска описаны в [руководстве по релизам (EN)](Documentation/Releasing.md). Изменения по версиям перечислены в [CHANGELOG (EN)](CHANGELOG.md).
 

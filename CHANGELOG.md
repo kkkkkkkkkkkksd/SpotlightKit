@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.2 — 2026-12-07
+
+- Resume a sequence across screens with `SpotlightStage`.
+- Choose when to save progress. Use `.wholeSequence` for the whole flow, `.onStepOpened` when a tip appears, or `.onStepAdvanced` when the user taps Next or Done.
+- Adopt `SpotlightTarget` on your target types. String-backed enums provide stable step IDs through their raw values. Give each step an explicit ID when reusing one target in a resumable sequence.
+
 ## 0.0.1 — 2026-12-04
 
 First release of SpotlightKit for iOS 16 and later.

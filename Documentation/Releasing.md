@@ -40,10 +40,10 @@ During `0.x`, prefer a next-minor or exact dependency requirement. After a stabl
 
 ```swift
 // Updates within 0.0.x
-.package(url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git", .upToNextMinor(from: "0.0.1"))
+.package(url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git", .upToNextMinor(from: "0.0.2"))
 
 // Reproducible selection of one published version
-.package(url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git", exact: "0.0.1")
+.package(url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git", exact: "0.0.2")
 
 // Once a stable 1.0.0 actually exists: compatible updates below 2.0.0
 .package(url: "https://github.com/kkkkkkkkkkkksd/SpotlightKit.git", from: "1.0.0")
